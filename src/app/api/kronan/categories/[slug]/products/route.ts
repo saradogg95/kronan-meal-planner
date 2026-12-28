@@ -2,8 +2,10 @@ import { NextRequest, NextResponse } from "next/server";
 
 import { getKronanClient } from "@/lib/kronan/client";
 import { getCachedKeyholeProducts } from "@/lib/kronan/product-cache";
+import type { ProductCategoryResult } from "@/lib/kronan/types";
 
 const PAGE_SIZE = 48;
+const CACHE_TTL = 5 * 60 * 1000;
 
 interface CategoryNode {
   slug: string;
@@ -17,6 +19,82 @@ class CategoryProductsError extends Error {
   constructor(message: string, status: number) {
     super(message);
     this.status = status;
+  }
+}
+
+interface CacheEntry<T> {
+  value: T;
+  expiresAt: number;
+}
+
+let categoryTreeCache: CacheEntry<readonly CategoryNode[]> | null = null;
+let categoryTreeRequest: Promise<readonly CategoryNode[]> | null = null;
+const categoryPageCache = new Map<string, CacheEntry<ProductCategoryResult>>();
+const categoryPageRequests = new Map<string, Promise<ProductCategoryResult>>();
+
+async function getCategoryTree(): Promise<readonly CategoryNode[]> {
+  if (categoryTreeCache && Date.now() < categoryTreeCache.expiresAt) {
+    return categoryTreeCache.value;
+  }
+
+  if (categoryTreeRequest) return categoryTreeRequest;
+
+  categoryTreeRequest = (async () => {
+    const response = await getKronanClient().GET("/api/v1/categories/");
+
+    if (!response.response.ok || response.error || !response.data) {
+      throw new CategoryProductsError(
+        "Unable to load Krónan categories",
+        response.response.ok ? 502 : response.response.status
+      );
+    }
+
+    const value = response.data as readonly CategoryNode[];
+    categoryTreeCache = { value, expiresAt: Date.now() + CACHE_TTL };
+    return value;
+  })().finally(() => {
+    categoryTreeRequest = null;
+  });
+
+  return categoryTreeRequest;
+}
+
+async function getCategoryPage(
+  slug: string,
+  page: number
+): Promise<ProductCategoryResult> {
+  const key = `${slug}:${page}`;
+  const cached = categoryPageCache.get(key);
+  if (cached && Date.now() < cached.expiresAt) return cached.value;
+
+  const pending = categoryPageRequests.get(key);
+  if (pending) return pending;
+
+  const request = (async () => {
+    const response = await getKronanClient().GET(
+      "/api/v1/categories/{slug}/products/",
+      { params: { path: { slug }, query: { page } } }
+    );
+
+    if (!response.response.ok || response.error || !response.data) {
+      throw new CategoryProductsError(
+        "Unable to load products for category",
+        response.response.ok ? 502 : response.response.status
+      );
+    }
+
+    categoryPageCache.set(key, {
+      value: response.data,
+      expiresAt: Date.now() + CACHE_TTL,
+    });
+    return response.data;
+  })();
+
+  categoryPageRequests.set(key, request);
+  try {
+    return await request;
+  } finally {
+    categoryPageRequests.delete(key);
   }
 }
 
@@ -72,26 +150,8 @@ export async function GET(
   }
 
   try {
-    const client = getKronanClient();
-    const categoryResponse = await client.GET(
-      "/api/v1/categories/"
-    );
-
-    if (
-      !categoryResponse.response.ok ||
-      categoryResponse.error ||
-      !categoryResponse.data
-    ) {
-      throw new CategoryProductsError(
-        "Unable to load Krónan categories",
-        categoryResponse.response.ok
-          ? 502
-          : categoryResponse.response.status
-      );
-    }
-
     const category = findCategory(
-      categoryResponse.data as readonly CategoryNode[],
+      await getCategoryTree(),
       slug
     );
 
@@ -103,26 +163,9 @@ export async function GET(
     }
 
     if (!keyholeOnly && (!category.children || category.children.length === 0)) {
-      const result = await client.GET(
-        "/api/v1/categories/{slug}/products/",
-        {
-          params: {
-            path: { slug },
-            query: { page },
-          },
-        }
-      );
+      const result = await getCategoryPage(slug, page);
 
-      if (!result.response.ok || result.error || !result.data) {
-        throw new CategoryProductsError(
-          "Unable to load products for category",
-          result.response.ok
-            ? 502
-            : result.response.status
-        );
-      }
-
-      return NextResponse.json(result.data, {
+      return NextResponse.json(result, {
         headers: {
           "Cache-Control": "no-store",
         },
@@ -150,28 +193,11 @@ export async function GET(
       let leafPage = 1;
 
       while (true) {
-        const result = await client.GET(
-          "/api/v1/categories/{slug}/products/",
-          {
-            params: {
-              path: { slug: leafSlug },
-              query: { page: leafPage },
-            },
-          }
-        );
+        const result = await getCategoryPage(leafSlug, leafPage);
 
-        if (!result.response.ok || result.error || !result.data) {
-          throw new CategoryProductsError(
-            "Unable to load products for category",
-            result.response.ok
-              ? 502
-              : result.response.status
-          );
-        }
+        products.push(...result.products);
 
-        products.push(...result.data.products);
-
-        if (!result.data.hasNextPage) {
+        if (!result.hasNextPage) {
           break;
         }
 
