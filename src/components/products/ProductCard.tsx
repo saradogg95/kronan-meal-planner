@@ -1,0 +1,156 @@
+
+import Image from "next/image";
+
+import ProductNutrition from "./ProductNutrition";
+
+import { formatPrice } from "@/lib/formatters";
+import { PRODUCT_TAGS } from "@/lib/kronan/tags";
+
+import type {
+  ExplorerProduct,
+  ProductNutrition as Nutrition,
+} from "@/lib/kronan/models";
+
+interface ProductCardProps {
+  product: ExplorerProduct;
+  nutrition?: Nutrition | null;
+  nutritionLoading?: boolean;
+  nutritionError?: boolean;
+}
+
+export default function ProductCard({
+  product,
+  nutrition,
+  nutritionLoading = false,
+  nutritionError = false,
+}: ProductCardProps) {
+  const isKeyhole = product.tags.some(
+    (tag) => tag.slug === PRODUCT_TAGS.KEYHOLE
+  );
+
+  const otherTags = product.tags.filter(
+    (tag) => tag.slug !== PRODUCT_TAGS.KEYHOLE
+  );
+
+  const displayPrice = product.onSale
+    ? product.discountedPrice
+    : product.price;
+
+  return (
+    <article className="relative flex h-full flex-col rounded-2xl border border-border-subtle bg-surface p-4 transition-colors hover:border-border">
+      {product.onSale &&
+        product.discountPercent > 0 && (
+          <div className="absolute left-3 top-3 z-10 rounded-full bg-red-600 px-2.5 py-1 text-xs font-semibold text-white">
+            -{product.discountPercent}%
+          </div>
+        )}
+
+      <div className="relative aspect-square overflow-hidden rounded-xl bg-stone-100">
+        {product.thumbnail ? (
+          <Image
+            src={product.thumbnail}
+            alt={product.name}
+            fill
+            sizes="(max-width: 768px) 50vw, (max-width: 1280px) 33vw, 25vw"
+            className="object-contain p-3"
+          />
+        ) : (
+          <div className="flex h-full flex-col items-center justify-center gap-2 text-stone-500">
+            <span
+              aria-hidden="true"
+              className="text-3xl"
+            >
+              🛒
+            </span>
+
+            <span className="text-xs">
+              Engin mynd
+            </span>
+          </div>
+        )}
+      </div>
+
+      <div className="mt-4">
+        {product.brand && (
+          <p className="mb-1 text-xs text-muted">
+            {product.brand}
+          </p>
+        )}
+
+        <h3 className="text-sm font-semibold leading-snug text-foreground">
+          {product.name}
+        </h3>
+
+        {product.priceInfo && (
+          <p className="mt-1 text-xs leading-relaxed text-secondary">
+            {product.priceInfo}
+          </p>
+        )}
+      </div>
+
+      {(isKeyhole || otherTags.length > 0) && (
+        <div className="mt-3 flex flex-wrap gap-1.5">
+          {isKeyhole && (
+            <span className="rounded-full border border-accent-border bg-accent-surface px-2 py-1 text-[10px] font-medium text-accent-foreground">
+              ✓ Skráargatið
+            </span>
+          )}
+
+          {otherTags.map((tag) => (
+            <span
+              key={tag.slug}
+              className="rounded-full bg-surface-muted px-2 py-1 text-[10px] font-medium text-secondary"
+            >
+              {tag.name}
+            </span>
+          ))}
+        </div>
+      )}
+
+      <ProductNutrition
+        nutrition={nutrition}
+        loading={nutritionLoading}
+        error={nutritionError}
+      />
+
+      <div className="mt-auto pt-4">
+        <div className="border-t border-border-subtle pt-3">
+          {product.onSale &&
+            product.price > displayPrice && (
+              <p className="text-xs text-muted line-through">
+                {formatPrice(product.price)}
+              </p>
+            )}
+
+          {displayPrice > 0 ? (
+            <p
+              className={`text-lg font-bold ${
+                product.onSale
+                  ? "text-danger"
+                  : "text-foreground"
+              }`}
+            >
+              {product.chargedByWeight && (
+                <span className="mr-1 text-xs font-normal text-secondary">
+                  u.þ.b.
+                </span>
+              )}
+
+              {formatPrice(displayPrice)}
+            </p>
+          ) : (
+            <p className="text-sm font-medium text-muted">
+              Verð ekki tiltækt
+            </p>
+          )}
+
+          {product.temporaryShortage && (
+            <p className="mt-2 text-xs font-medium text-warning">
+              Tímabundið uppselt
+            </p>
+          )}
+        </div>
+      </div>
+    </article>
+  );
+}
