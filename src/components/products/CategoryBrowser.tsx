@@ -41,11 +41,11 @@ export default function CategoryBrowser({
   onSelectKeyhole,
 }: CategoryBrowserProps) {
   const [expandedCategory, setExpandedCategory] =
-    useState<string | false>(false);
+    useState<string | null | undefined>(undefined);
 
   const initiallyExpanded = categories?.[0]?.slug;
   const expandedSlug =
-    expandedCategory === false
+    expandedCategory === undefined
       ? initiallyExpanded
       : expandedCategory;
 
@@ -149,7 +149,7 @@ export default function CategoryBrowser({
                   aria-expanded={expanded}
                   onClick={() =>
                     setExpandedCategory(
-                      expanded ? false : category.slug
+                      expanded ? null : category.slug
                     )
                   }
                   className="px-4 py-3 text-secondary transition hover:bg-surface-hover hover:text-foreground"
