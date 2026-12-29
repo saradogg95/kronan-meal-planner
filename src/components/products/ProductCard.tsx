@@ -1,10 +1,12 @@
 
 import Image from "next/image";
+import { useRouter } from "next/navigation";
 
 import ProductNutrition from "./ProductNutrition";
 
 import { formatPrice } from "@/lib/formatters";
 import { PRODUCT_TAGS } from "@/lib/kronan/tags";
+import { useCart } from "@/components/cart/CartProvider";
 
 import type {
   ExplorerProduct,
@@ -26,6 +28,8 @@ export default function ProductCard({
   nutritionError = false,
   onOpenDetails,
 }: ProductCardProps) {
+  const { addProduct } = useCart();
+  const router = useRouter();
   const isKeyhole = product.tags.some(
     (tag) => tag.slug === PRODUCT_TAGS.KEYHOLE
   );
@@ -167,6 +171,31 @@ export default function ProductCard({
               Tímabundið uppselt
             </p>
           )}
+
+          <button
+            type="button"
+            onClick={(event) => {
+              event.stopPropagation();
+              addProduct(product);
+            }}
+            className="mt-3 w-full rounded-lg border border-accent-border bg-accent-surface px-3 py-2 text-sm font-medium text-accent-foreground hover:bg-surface-hover"
+          >
+            Bæta í körfu
+          </button>
+          <button
+            type="button"
+            onClick={(event) => {
+              event.stopPropagation();
+              window.localStorage.setItem(
+                "maltidaplan.pending-meal-product",
+                JSON.stringify(product)
+              );
+              router.push("/meal-plan");
+            }}
+            className="mt-2 w-full rounded-lg border border-border px-3 py-2 text-sm font-medium text-secondary hover:bg-surface-hover hover:text-foreground"
+          >
+            Bæta í vikumatseðil
+          </button>
         </div>
       </div>
 

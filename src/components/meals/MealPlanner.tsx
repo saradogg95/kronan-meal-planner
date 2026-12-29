@@ -2,6 +2,8 @@
 
 import { useEffect, useMemo, useState } from "react";
 
+import type { ExplorerProduct } from "@/lib/kronan/models";
+
 type MealType = "Morgunmatur" | "Hádegismatur" | "Kvöldmatur" | "Millimál";
 
 interface PlannedMeal {
@@ -9,6 +11,7 @@ interface PlannedMeal {
   name: string;
   type: MealType;
   note: string;
+  product?: ExplorerProduct;
 }
 
 interface DayPlan {
@@ -66,6 +69,12 @@ function formatDate(date: Date) {
   return `${date.getDate()}. ${monthNames[date.getMonth()]}`;
 }
 
+function shiftWeek(date: Date, weeks: number) {
+  const result = new Date(date);
+  result.setDate(result.getDate() + weeks * 7);
+  return result;
+}
+
 export default function MealPlanner() {
   const [weekStart, setWeekStart] = useState<Date | null>(null);
   const [plans, setPlans] = useState<Record<string, DayPlan>>({});
@@ -73,12 +82,25 @@ export default function MealPlanner() {
   const [mealType, setMealType] = useState<MealType>("Kvöldmatur");
   const [mealName, setMealName] = useState("");
   const [note, setNote] = useState("");
+  const [pendingProduct, setPendingProduct] = useState<ExplorerProduct | null>(null);
 
   useEffect(() => {
     const timeout = window.setTimeout(() => {
       const monday = getMonday(new Date());
       setWeekStart(monday);
       setSelectedDate(toDateKey(monday));
+
+      const pending = window.localStorage.getItem("maltidaplan.pending-meal-product");
+      if (pending) {
+        try {
+          const product = JSON.parse(pending) as ExplorerProduct;
+          setPendingProduct(product);
+          setMealName(product.name);
+        } catch {
+          // Ignore malformed hand-off data and continue loading the planner.
+        }
+        window.localStorage.removeItem("maltidaplan.pending-meal-product");
+      }
 
       const saved = window.localStorage.getItem(STORAGE_KEY);
       if (!saved) return;
@@ -151,6 +173,7 @@ export default function MealPlanner() {
       name: trimmedName,
       type: mealType,
       note: note.trim(),
+      product: pendingProduct ?? undefined,
     };
 
     setPlans((current) => ({
@@ -162,6 +185,7 @@ export default function MealPlanner() {
     }));
     setMealName("");
     setNote("");
+    setPendingProduct(null);
   }
 
   function removeMeal(date: string, mealId: string) {
@@ -174,6 +198,16 @@ export default function MealPlanner() {
         ),
       },
     }));
+  }
+
+  function showWeek(nextWeekStart: Date) {
+    setWeekStart(nextWeekStart);
+    setSelectedDate(toDateKey(nextWeekStart));
+  }
+
+  function showCurrentWeek() {
+    const currentMonday = getMonday(new Date());
+    showWeek(currentMonday);
   }
 
   if (!weekStart) {
@@ -191,6 +225,35 @@ export default function MealPlanner() {
         <p className="mt-1 text-sm text-secondary">
           Skipuleggðu máltíðir vikunnar og bættu við hugmyndum eftir þörfum.
         </p>
+      </div>
+
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border-subtle bg-surface p-3">
+        <button
+          type="button"
+          onClick={() => showWeek(shiftWeek(weekStart, -1))}
+          className="rounded-lg border border-border px-3 py-2 text-sm text-secondary hover:bg-surface-hover hover:text-foreground"
+        >
+          ← Fyrri vika
+        </button>
+        <p className="text-sm font-semibold text-foreground">
+          {formatDate(weekStart)} – {formatDate(shiftWeek(weekStart, 6))}
+        </p>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={showCurrentWeek}
+            className="rounded-lg border border-accent-border px-3 py-2 text-sm text-accent-foreground hover:bg-accent-surface"
+          >
+            Í þessari viku
+          </button>
+          <button
+            type="button"
+            onClick={() => showWeek(shiftWeek(weekStart, 1))}
+            className="rounded-lg border border-border px-3 py-2 text-sm text-secondary hover:bg-surface-hover hover:text-foreground"
+          >
+            Næsta vika →
+          </button>
+        </div>
       </div>
 
       <form
@@ -236,6 +299,12 @@ export default function MealPlanner() {
               required
             />
           </label>
+
+          {pendingProduct && (
+            <p className="self-end text-xs text-accent-foreground">
+              Vara valin úr vöruleit: {pendingProduct.name}
+            </p>
+          )}
 
           <button
             type="submit"
@@ -290,6 +359,11 @@ export default function MealPlanner() {
                         <p className="mt-1 text-sm font-semibold text-foreground">
                           {meal.name}
                         </p>
+                        {meal.product && (
+                          <p className="mt-1 text-xs text-secondary">
+                            Vara · SKU {meal.product.sku}
+                          </p>
+                        )}
                       </div>
                       <button
                         type="button"
