@@ -12,11 +12,19 @@ interface PlannedMeal {
   type: MealType;
   note: string;
   product?: ExplorerProduct;
+  recipeToken?: string;
+  recipeItems?: Array<{ quantity: number; product: ExplorerProduct }>;
 }
 
 interface DayPlan {
   date: string;
   meals: PlannedMeal[];
+}
+
+interface PendingRecipe {
+  name: string;
+  recipeToken?: string;
+  items?: Array<{ quantity: number; product: ExplorerProduct }>;
 }
 
 const STORAGE_KEY = "maltidaplan.weekly-meal-plan";
@@ -83,6 +91,7 @@ export default function MealPlanner() {
   const [mealName, setMealName] = useState("");
   const [note, setNote] = useState("");
   const [pendingProduct, setPendingProduct] = useState<ExplorerProduct | null>(null);
+  const [pendingRecipe, setPendingRecipe] = useState<PendingRecipe | null>(null);
 
   useEffect(() => {
     const timeout = window.setTimeout(() => {
@@ -100,6 +109,28 @@ export default function MealPlanner() {
           // Ignore malformed hand-off data and continue loading the planner.
         }
         window.localStorage.removeItem("maltidaplan.pending-meal-product");
+      }
+
+      const pendingRecipe = window.localStorage.getItem("maltidaplan.pending-meal-recipe");
+      if (pendingRecipe) {
+        try {
+          const recipe = JSON.parse(pendingRecipe) as {
+            name?: string;
+            recipeToken?: string;
+            items?: Array<{ quantity: number; product: ExplorerProduct }>;
+          };
+          if (recipe.name) {
+            setMealName(recipe.name);
+            setPendingRecipe({
+              name: recipe.name,
+              recipeToken: recipe.recipeToken,
+              items: recipe.items,
+            });
+          }
+        } catch {
+          // Ignore malformed hand-off data and continue loading the planner.
+        }
+        window.localStorage.removeItem("maltidaplan.pending-meal-recipe");
       }
 
       const saved = window.localStorage.getItem(STORAGE_KEY);
@@ -174,6 +205,8 @@ export default function MealPlanner() {
       type: mealType,
       note: note.trim(),
       product: pendingProduct ?? undefined,
+      recipeToken: pendingRecipe?.recipeToken,
+      recipeItems: pendingRecipe?.items,
     };
 
     setPlans((current) => ({
@@ -186,6 +219,7 @@ export default function MealPlanner() {
     setMealName("");
     setNote("");
     setPendingProduct(null);
+    setPendingRecipe(null);
   }
 
   function removeMeal(date: string, mealId: string) {

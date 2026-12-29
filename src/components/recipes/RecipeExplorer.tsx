@@ -1,7 +1,10 @@
 "use client";
 
 import Image from "next/image";
+import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+
+import type { ExplorerProduct } from "@/lib/kronan/models";
 
 interface RecipeCard {
   token: string;
@@ -16,6 +19,7 @@ interface RecipeCard {
 interface RecipeDetail extends RecipeCard {
   directions?: string;
   ingredients?: string;
+  items?: Array<{ quantity: number; product: Partial<ExplorerProduct> }>;
 }
 
 const recipeCategories = [
@@ -27,6 +31,7 @@ const recipeCategories = [
 ];
 
 export default function RecipeExplorer() {
+  const router = useRouter();
   const [query, setQuery] = useState("");
   const [selectedCategory, setSelectedCategory] = useState<typeof recipeCategories[number] | null>(null);
   const [page, setPage] = useState(1);
@@ -75,6 +80,37 @@ export default function RecipeExplorer() {
     } finally {
       setDetailLoading(false);
     }
+  }
+
+  function addRecipeToMealPlan(recipe: RecipeDetail) {
+    window.localStorage.setItem(
+      "maltidaplan.pending-meal-recipe",
+      JSON.stringify({
+        name: recipe.displayName || recipe.name,
+        recipeToken: recipe.token,
+        items: (recipe.items ?? []).map((item) => ({
+          quantity: item.quantity,
+          product: {
+            sku: item.product.sku,
+            name: item.product.name,
+            thumbnail: item.product.thumbnail ?? null,
+            price: item.product.price ?? 0,
+            discountedPrice: item.product.discountedPrice ?? item.product.price ?? 0,
+            discountPercent: item.product.discountPercent ?? 0,
+            onSale: item.product.onSale ?? false,
+            priceInfo: item.product.priceInfo ?? null,
+            chargedByWeight: item.product.chargedByWeight ?? false,
+            pricePerKilo: item.product.pricePerKilo ?? null,
+            baseComparisonUnit: item.product.baseComparisonUnit ?? null,
+            temporaryShortage: item.product.temporaryShortage ?? false,
+            categoryPath: item.product.categoryPath ?? null,
+            brand: item.product.brand ?? null,
+            tags: [],
+          },
+        })),
+      })
+    );
+    router.push("/meal-plan");
   }
 
   return (
@@ -133,7 +169,7 @@ export default function RecipeExplorer() {
           <section role="dialog" aria-modal="true" aria-labelledby="recipe-title" className="max-h-[95vh] w-full max-w-3xl overflow-y-auto rounded-t-2xl border border-border bg-surface p-5 sm:rounded-2xl sm:p-7">
             {detailLoading && !selectedRecipe ? <p className="text-secondary">Sæki uppskrift...</p> : selectedRecipe && <>
               <div className="flex items-start justify-between gap-4"><div><p className="text-xs uppercase tracking-wide text-muted">Uppskrift</p><h2 id="recipe-title" className="mt-1 text-2xl font-bold">{selectedRecipe.displayName || selectedRecipe.name}</h2></div><button type="button" onClick={() => setSelectedRecipe(null)} aria-label="Loka uppskrift" className="rounded-lg border border-border bg-surface-muted px-3 py-2 text-lg">×</button></div>
-              <div className="mt-5 grid gap-6 md:grid-cols-[0.8fr_1.2fr]"><div className="relative aspect-[4/3] overflow-hidden rounded-xl bg-surface-muted">{selectedRecipe.mainImage?.image && <Image src={selectedRecipe.mainImage.image} alt={selectedRecipe.mainImage.alt || selectedRecipe.name} fill sizes="(max-width: 768px) 90vw, 35vw" className="object-cover" />}</div><div className="space-y-5 text-sm"><p className="text-secondary">{selectedRecipe.totalMinutes} mínútur{selectedRecipe.servings ? ` · ${selectedRecipe.servings} skammtar` : ""}</p>{selectedRecipe.ingredients && <div><h3 className="font-semibold">Hráefni</h3><p className="mt-2 whitespace-pre-wrap text-secondary">{selectedRecipe.ingredients}</p></div>}{selectedRecipe.directions && <div><h3 className="font-semibold">Leiðbeiningar</h3><p className="mt-2 whitespace-pre-wrap text-secondary">{selectedRecipe.directions}</p></div>}</div></div>
+              <div className="mt-5 grid gap-6 md:grid-cols-[0.8fr_1.2fr]"><div className="relative aspect-[4/3] overflow-hidden rounded-xl bg-surface-muted">{selectedRecipe.mainImage?.image && <Image src={selectedRecipe.mainImage.image} alt={selectedRecipe.mainImage.alt || selectedRecipe.name} fill sizes="(max-width: 768px) 90vw, 35vw" className="object-cover" />}</div><div className="space-y-5 text-sm"><p className="text-secondary">{selectedRecipe.totalMinutes} mínútur{selectedRecipe.servings ? ` · ${selectedRecipe.servings} skammtar` : ""}</p>{selectedRecipe.ingredients && <div><h3 className="font-semibold">Hráefni</h3><p className="mt-2 whitespace-pre-wrap text-secondary">{selectedRecipe.ingredients}</p></div>}{selectedRecipe.directions && <div><h3 className="font-semibold">Leiðbeiningar</h3><p className="mt-2 whitespace-pre-wrap text-secondary">{selectedRecipe.directions}</p></div>}<button type="button" onClick={() => addRecipeToMealPlan(selectedRecipe)} className="w-full rounded-lg bg-accent px-4 py-2 font-medium text-background hover:bg-accent-foreground">Bæta í vikumatseðil</button></div></div>
             </>}
           </section>
         </div>

@@ -10,6 +10,7 @@ import { formatPrice } from "@/lib/formatters";
 
 interface PlannedMeal {
   product?: ExplorerProduct;
+  recipeItems?: Array<{ quantity: number; product: ExplorerProduct }>;
 }
 
 interface ShoppingItem {
@@ -27,12 +28,23 @@ function getShoppingItems(value: unknown): ShoppingItem[] {
     if (!day || !Array.isArray(day.meals)) continue;
     for (const meal of day.meals) {
       const product = meal?.product;
-      if (!product?.sku || !product.name) continue;
-      const existing = grouped.get(product.sku);
-      if (existing) {
-        existing.quantity += 1;
-      } else {
-        grouped.set(product.sku, { product, quantity: 1 });
+      if (product?.sku && product.name) {
+        const existing = grouped.get(product.sku);
+        if (existing) {
+          existing.quantity += 1;
+        } else {
+          grouped.set(product.sku, { product, quantity: 1 });
+        }
+      }
+      for (const recipeItem of meal?.recipeItems ?? []) {
+        const recipeProduct = recipeItem.product;
+        if (!recipeProduct?.sku || !recipeProduct.name || recipeItem.quantity <= 0) continue;
+        const existing = grouped.get(recipeProduct.sku);
+        if (existing) {
+          existing.quantity += recipeItem.quantity;
+        } else {
+          grouped.set(recipeProduct.sku, { product: recipeProduct, quantity: recipeItem.quantity });
+        }
       }
     }
   }
