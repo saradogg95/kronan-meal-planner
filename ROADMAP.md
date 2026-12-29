@@ -523,12 +523,12 @@ nutritional filters and product tags.
 
 #### Ingredient data
 
-- [ ] Investigate ingredient information in the
+- [x] Investigate ingredient information in the
       Krónan API product detail response.
-- [ ] Retrieve ingredient declarations where available.
+- [x] Retrieve ingredient text where available.
 - [ ] Preserve original ingredient descriptions.
-- [ ] Normalize ingredient descriptions for matching.
-- [ ] Cache ingredient information efficiently.
+- [x] Normalize ingredient descriptions for matching.
+- [x] Cache ingredient information efficiently.
 - [ ] Distinguish ingredient declarations from
       marketing descriptions.
 - [ ] Identify incomplete ingredient declarations.
@@ -545,21 +545,21 @@ from unauthorized sources.
 
 #### Ingredient filtering
 
-- [ ] Add ingredient exclusion filters.
+- [x] Add ingredient exclusion filters.
 - [ ] Support multiple excluded ingredients.
 - [ ] Support custom ingredient exclusions.
-- [ ] Provide commonly excluded ingredient suggestions.
-- [ ] Support Icelandic ingredient names.
-- [ ] Support English ingredient names.
-- [ ] Support alternative ingredient names.
-- [ ] Support E-number matching.
-- [ ] Support case-insensitive matching.
-- [ ] Support Icelandic character normalization.
-- [ ] Support common punctuation variations.
-- [ ] Prevent incorrect partial-word matches.
-- [ ] Display active ingredient exclusions.
-- [ ] Remove individual exclusions.
-- [ ] Clear all ingredient exclusions.
+- [x] Provide commonly excluded ingredient suggestions.
+- [x] Support Icelandic ingredient names.
+- [x] Support English ingredient names.
+- [x] Support alternative ingredient names.
+- [x] Support E-number matching.
+- [x] Support case-insensitive matching.
+- [x] Support Icelandic character normalization.
+- [x] Support common punctuation variations.
+- [x] Prevent incorrect partial-word matches.
+- [x] Display active ingredient exclusions.
+- [x] Remove individual ingredient exclusions.
+- [x] Clear all ingredient exclusions.
 - [ ] Combine exclusions with availability filtering.
 - [ ] Combine exclusions with Skráargatið filtering.
 - [ ] Combine exclusions with category filtering.

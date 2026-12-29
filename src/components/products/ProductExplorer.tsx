@@ -5,11 +5,13 @@ import { useState } from "react";
 
 import ProductCard from "./ProductCard";
 import CategoryBrowser from "./CategoryBrowser";
+import ProductDetailDialog from "./ProductDetailDialog";
 import Toggle from "@/components/ui/Toggle";
 
 import { useProductSearch } from "@/hooks/useProductSearch";
 import { useProductCategories } from "@/hooks/useProductCategories";
 import { useProductNutrition } from "@/hooks/useProductNutrition";
+import { useProductDetails } from "@/hooks/useProductDetails";
 
 import { PRODUCT_TAGS } from "@/lib/kronan/tags";
 
@@ -21,6 +23,11 @@ import type {
   ProductCategory,
   ProductTag,
 } from "@/lib/kronan/types";
+
+import {
+  COMMON_INGREDIENT_EXCLUSIONS,
+  filterProductsByIngredients,
+} from "@/lib/kronan/ingredient-filter";
 
 const KEYHOLE_TAG: ProductTag = {
   slug: PRODUCT_TAGS.KEYHOLE,
@@ -76,6 +83,11 @@ export default function ProductExplorer() {
 
   const [selectedCategorySlug, setSelectedCategorySlug] =
     useState<string | null>(null);
+  const [excludedIngredients, setExcludedIngredients] =
+    useState<string[]>([]);
+  const [ingredientInput, setIngredientInput] = useState("");
+  const [selectedProduct, setSelectedProduct] =
+    useState<import("@/lib/kronan/models").ExplorerProduct | null>(null);
 
   const {
     categories,
@@ -101,12 +113,36 @@ export default function ProductExplorer() {
 
   const allProducts = data?.products ?? [];
 
-  const products = availableOnly
+  const availableProducts = availableOnly
     ? allProducts.filter(isProductAvailable)
     : allProducts;
 
-  const hiddenCount =
-    allProducts.length - products.length;
+  const availabilityHiddenCount =
+    allProducts.length - availableProducts.length;
+
+  const {
+    details,
+    loading: detailsLoading,
+    error: detailsError,
+  } = useProductDetails(
+    excludedIngredients.length > 0
+      ? availableProducts.map((product) => product.sku)
+      : []
+  );
+
+  const products = filterProductsByIngredients(
+    availableProducts,
+    Object.fromEntries(
+      Object.entries(details).map(([sku, detail]) => [
+        sku,
+        detail?.description ?? null,
+      ])
+    ),
+    excludedIngredients
+  );
+
+  const ingredientHiddenCount =
+    availableProducts.length - products.length;
 
   const {
     nutrition,
@@ -145,6 +181,21 @@ export default function ProductExplorer() {
     if (isKeyhole) {
       setPage(1);
     }
+  }
+
+  function addExcludedIngredient(value: string) {
+    const ingredient = value.trim();
+    if (!ingredient) return;
+
+    setExcludedIngredients((current) =>
+      current.some(
+        (item) => item.toLocaleLowerCase("is-IS") ===
+          ingredient.toLocaleLowerCase("is-IS")
+      )
+        ? current
+        : [...current, ingredient]
+    );
+    setIngredientInput("");
   }
 
   return (
@@ -242,6 +293,117 @@ export default function ProductExplorer() {
         />
       </div>
 
+      <div className="rounded-xl border border-border-subtle bg-surface p-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 className="text-sm font-semibold text-foreground">
+              Hráefni sem á að útiloka
+            </h3>
+            <p className="mt-1 text-xs text-secondary">
+              Fela vörur þar sem innihaldstexti Krónunnar inniheldur orðið.
+            </p>
+          </div>
+
+          {excludedIngredients.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setExcludedIngredients([])}
+              className="text-xs font-medium text-accent-foreground hover:underline"
+            >
+              Hreinsa hráefnasíur
+            </button>
+          )}
+        </div>
+
+        <form
+          className="mt-3 flex gap-2"
+          onSubmit={(event) => {
+            event.preventDefault();
+            addExcludedIngredient(ingredientInput);
+          }}
+        >
+          <input
+            type="text"
+            value={ingredientInput}
+            onChange={(event) => setIngredientInput(event.target.value)}
+            placeholder="Til dæmis aspartam"
+            aria-label="Hráefni sem á að útiloka"
+            className="min-w-0 flex-1 rounded-lg border border-border bg-surface-muted px-3 py-2 text-sm text-foreground outline-none placeholder:text-muted focus:border-accent focus:ring-2 focus:ring-accent/20"
+          />
+          <button
+            type="submit"
+            className="rounded-lg border border-accent-border bg-accent-surface px-3 py-2 text-sm font-medium text-accent-foreground hover:bg-surface-hover"
+          >
+            Bæta við
+          </button>
+        </form>
+
+        <div className="mt-3 flex flex-wrap gap-2">
+          {COMMON_INGREDIENT_EXCLUSIONS.map((suggestion) => {
+            const selected = excludedIngredients.some(
+              (ingredient) =>
+                ingredient.toLocaleLowerCase("is-IS") ===
+                suggestion.label.toLocaleLowerCase("is-IS")
+            );
+
+            return selected ? (
+              <button
+                key={suggestion.label}
+                type="button"
+                onClick={() =>
+                  setExcludedIngredients((current) =>
+                    current.filter((item) => item !== suggestion.label)
+                  )
+                }
+                className="rounded-full border border-danger-border bg-danger-surface px-3 py-1.5 text-xs text-danger"
+                aria-label={`Fjarlægja útilokað hráefni ${suggestion.label}`}
+              >
+                {suggestion.label} ×
+              </button>
+            ) : (
+              <button
+                key={suggestion.label}
+                type="button"
+                onClick={() => addExcludedIngredient(suggestion.label)}
+                className="rounded-full border border-border bg-surface-muted px-3 py-1.5 text-xs text-secondary hover:border-accent-border hover:text-accent-foreground"
+              >
+                + {suggestion.label}
+              </button>
+            );
+          })}
+          {excludedIngredients
+            .filter(
+              (ingredient) =>
+                !COMMON_INGREDIENT_EXCLUSIONS.some(
+                  (suggestion) =>
+                    suggestion.label.toLocaleLowerCase("is-IS") ===
+                    ingredient.toLocaleLowerCase("is-IS")
+                )
+            )
+            .map((ingredient) => (
+            <button
+              key={ingredient}
+              type="button"
+              onClick={() =>
+                setExcludedIngredients((current) =>
+                  current.filter((item) => item !== ingredient)
+                )
+              }
+              className="rounded-full border border-danger-border bg-danger-surface px-3 py-1.5 text-xs text-danger"
+              aria-label={`Fjarlægja útilokað hráefni ${ingredient}`}
+            >
+              {ingredient} ×
+            </button>
+            ))}
+        </div>
+
+        {detailsError && excludedIngredients.length > 0 && (
+          <p className="mt-3 text-xs text-warning">
+            Ekki tókst að sækja innihaldsupplýsingar fyrir allar vörur.
+          </p>
+        )}
+      </div>
+
       {isKeyhole && (
         <div className="rounded-xl border border-accent-border bg-accent-surface p-4">
           <p className="text-sm font-semibold text-accent-foreground">
@@ -289,7 +451,7 @@ export default function ProductExplorer() {
             </p>
           )}
 
-          {hiddenCount > 0 && (
+          {availabilityHiddenCount > 0 && (
             <button
               type="button"
               onClick={() =>
@@ -297,8 +459,20 @@ export default function ProductExplorer() {
               }
               className="text-xs text-accent-foreground hover:underline"
             >
-              Sýna faldar vörur ({hiddenCount})
+              Sýna faldar vörur ({availabilityHiddenCount})
             </button>
+          )}
+
+          {ingredientHiddenCount > 0 && (
+            <p className="text-xs text-muted">
+              {ingredientHiddenCount} vara falin vegna hráefnasíu
+            </p>
+          )}
+
+          {detailsLoading && excludedIngredients.length > 0 && (
+            <p className="text-xs text-muted">
+              Sæki innihaldsupplýsingar...
+            </p>
           )}
         </div>
       )}
@@ -419,6 +593,7 @@ export default function ProductExplorer() {
               nutrition={nutrition[product.sku]}
               nutritionLoading={nutritionLoading}
               nutritionError={Boolean(nutritionError)}
+              onOpenDetails={() => setSelectedProduct(product)}
             />
           ))}
         </div>
@@ -455,6 +630,11 @@ export default function ProductExplorer() {
           </button>
         </div>
       )}
+
+      <ProductDetailDialog
+        product={selectedProduct}
+        onClose={() => setSelectedProduct(null)}
+      />
 
         </div>
       </div>

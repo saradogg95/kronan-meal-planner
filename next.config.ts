@@ -9,6 +9,11 @@ const nextConfig: NextConfig = {
         hostname: "media.kronan.is",
         pathname: "/products/**",
       },
+      {
+        protocol: "https",
+        hostname: "media.kronan.is",
+        pathname: "/recipe_image/**",
+      },
     ],
   },
 };

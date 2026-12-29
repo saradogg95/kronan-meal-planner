@@ -16,6 +16,7 @@ interface ProductCardProps {
   nutrition?: Nutrition | null;
   nutritionLoading?: boolean;
   nutritionError?: boolean;
+  onOpenDetails?: () => void;
 }
 
 export default function ProductCard({
@@ -23,6 +24,7 @@ export default function ProductCard({
   nutrition,
   nutritionLoading = false,
   nutritionError = false,
+  onOpenDetails,
 }: ProductCardProps) {
   const isKeyhole = product.tags.some(
     (tag) => tag.slug === PRODUCT_TAGS.KEYHOLE
@@ -37,7 +39,21 @@ export default function ProductCard({
     : product.price;
 
   return (
-    <article className="relative flex h-full flex-col rounded-2xl border border-border-subtle bg-surface p-4 transition-colors hover:border-border">
+    <article
+      className="relative flex h-full cursor-pointer flex-col rounded-2xl border border-border-subtle bg-surface p-4 transition-colors hover:border-border"
+      role={onOpenDetails ? "button" : undefined}
+      tabIndex={onOpenDetails ? 0 : undefined}
+      onClick={onOpenDetails}
+      onKeyDown={(event) => {
+        if (
+          onOpenDetails &&
+          (event.key === "Enter" || event.key === " ")
+        ) {
+          event.preventDefault();
+          onOpenDetails();
+        }
+      }}
+    >
       {product.onSale &&
         product.discountPercent > 0 && (
           <div className="absolute left-3 top-3 z-10 rounded-full bg-red-600 px-2.5 py-1 text-xs font-semibold text-white">
@@ -107,11 +123,13 @@ export default function ProductCard({
         </div>
       )}
 
-      <ProductNutrition
-        nutrition={nutrition}
-        loading={nutritionLoading}
-        error={nutritionError}
-      />
+      <div onClick={(event) => event.stopPropagation()}>
+        <ProductNutrition
+          nutrition={nutrition}
+          loading={nutritionLoading}
+          error={nutritionError}
+        />
+      </div>
 
       <div className="mt-auto pt-4">
         <div className="border-t border-border-subtle pt-3">
@@ -151,6 +169,12 @@ export default function ProductCard({
           )}
         </div>
       </div>
+
+      {onOpenDetails && (
+        <p className="mt-3 text-center text-xs font-medium text-accent-foreground">
+          Smelltu til að sjá nánar
+        </p>
+      )}
     </article>
   );
 }
