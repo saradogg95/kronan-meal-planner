@@ -1,12 +1,13 @@
 
 "use client";
 
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import ProductCard from "./ProductCard";
 import CategoryBrowser from "./CategoryBrowser";
 import ProductDetailDialog from "./ProductDetailDialog";
 import Toggle from "@/components/ui/Toggle";
+import { formatNutrient, formatPrice } from "@/lib/formatters";
 
 import { useProductSearch } from "@/hooks/useProductSearch";
 import { useProductCategories } from "@/hooks/useProductCategories";
@@ -26,8 +27,10 @@ import type {
 
 import {
   COMMON_INGREDIENT_EXCLUSIONS,
+  findExcludedIngredient,
   filterProductsByIngredients,
 } from "@/lib/kronan/ingredient-filter";
+import { normalizeNutrition } from "@/lib/kronan/nutrition";
 
 const KEYHOLE_TAG: ProductTag = {
   slug: PRODUCT_TAGS.KEYHOLE,
@@ -41,6 +44,19 @@ const suggestedSearches = [
   "Brokkolí",
   "Kínóa",
 ];
+const EXCLUDED_INGREDIENTS_STORAGE_KEY = "maltidaplan.excluded-ingredients";
+
+type ProductSort =
+  | "relevance"
+  | "name"
+  | "price-low"
+  | "price-high"
+  | "discount-high"
+  | "unit-price-low"
+  | "protein-high"
+  | "fiber-high"
+  | "energy-low"
+  | "sugar-low";
 
 function findCategoryName(
   categories: ProductCategory[] | null,
@@ -72,22 +88,87 @@ function findCategoryName(
 }
 
 export default function ProductExplorer() {
-  const [query, setQuery] = useState("");
-  const [page, setPage] = useState(1);
+  const [query, setQuery] = useState(() => {
+    if (typeof window === "undefined") return "";
+    return new URLSearchParams(window.location.search).get("q") ?? "";
+  });
+  const [page, setPage] = useState(() => {
+    if (typeof window === "undefined") return 1;
+    const value = Number(new URLSearchParams(window.location.search).get("page") ?? "1");
+    return Number.isInteger(value) && value > 0 ? value : 1;
+  });
 
   const [availableOnly, setAvailableOnly] =
-    useState(true);
+    useState(() => {
+      if (typeof window === "undefined") return true;
+      return new URLSearchParams(window.location.search).get("available") !== "all";
+    });
 
-  const [selectedTag, setSelectedTag] =
-    useState<ProductTag | null>(null);
+  const [selectedTags, setSelectedTags] =
+    useState<ProductTag[]>(() => {
+      if (typeof window === "undefined") return [];
+      const params = new URLSearchParams(window.location.search);
+      const slugs = (params.get("tags") ?? params.get("tag") ?? "")
+        .split(",")
+        .map((slug) => slug.trim())
+        .filter(Boolean);
+      return slugs.map((slug) => slug === PRODUCT_TAGS.KEYHOLE
+        ? KEYHOLE_TAG
+        : { slug, name: slug });
+    });
 
   const [selectedCategorySlug, setSelectedCategorySlug] =
-    useState<string | null>(null);
+    useState<string | null>(() => {
+      if (typeof window === "undefined") return null;
+      return new URLSearchParams(window.location.search).get("category");
+    });
   const [excludedIngredients, setExcludedIngredients] =
     useState<string[]>([]);
   const [ingredientInput, setIngredientInput] = useState("");
+  const [minPrice, setMinPrice] = useState("");
+  const [maxPrice, setMaxPrice] = useState("");
+  const [selectedBrand, setSelectedBrand] = useState("");
+  const [productSort, setProductSort] = useState<ProductSort>("relevance");
   const [selectedProduct, setSelectedProduct] =
     useState<import("@/lib/kronan/models").ExplorerProduct | null>(null);
+  const [comparisonProducts, setComparisonProducts] =
+    useState<import("@/lib/kronan/models").ExplorerProduct[]>([]);
+  const { details: comparisonDetails, loading: comparisonDetailsLoading } = useProductDetails(
+    comparisonProducts.map((product) => product.sku)
+  );
+  const [availableTags, setAvailableTags] = useState<ProductTag[]>([]);
+
+  useEffect(() => {
+    const timeout = window.setTimeout(() => {
+      const saved = window.localStorage.getItem(EXCLUDED_INGREDIENTS_STORAGE_KEY);
+      if (!saved) return;
+      try {
+        setExcludedIngredients(JSON.parse(saved) as string[]);
+      } catch {
+        window.localStorage.removeItem(EXCLUDED_INGREDIENTS_STORAGE_KEY);
+      }
+    }, 0);
+    return () => window.clearTimeout(timeout);
+  }, []);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    void fetch("/api/kronan/products/tags", { signal: controller.signal, cache: "no-store" })
+      .then(async (response) => {
+        if (!response.ok) return;
+        const tags = await response.json() as ProductTag[];
+        if (!controller.signal.aborted) setAvailableTags(tags);
+      })
+      .catch(() => undefined);
+    return () => controller.abort();
+  }, []);
+
+  useEffect(() => {
+    window.localStorage.setItem(
+      EXCLUDED_INGREDIENTS_STORAGE_KEY,
+      JSON.stringify(excludedIngredients)
+    );
+  }, [excludedIngredients]);
 
   const {
     categories,
@@ -100,13 +181,12 @@ export default function ProductExplorer() {
     selectedCategorySlug
   );
 
-  const isKeyhole =
-    selectedTag?.slug === PRODUCT_TAGS.KEYHOLE;
+  const isKeyhole = selectedTags.some((tag) => tag.slug === PRODUCT_TAGS.KEYHOLE);
 
   const { data, loading, error } = useProductSearch(
     query,
     page,
-    selectedTag,
+    selectedTags,
     availableOnly,
     selectedCategorySlug
   );
@@ -144,43 +224,160 @@ export default function ProductExplorer() {
   const ingredientHiddenCount =
     availableProducts.length - products.length;
 
+  const filteredProducts = products.filter((product) => {
+    const price = product.onSale ? product.discountedPrice : product.price;
+    const min = minPrice ? Number(minPrice) : null;
+    const max = maxPrice ? Number(maxPrice) : null;
+    return (min === null || price >= min)
+      && (max === null || price <= max)
+      && (!selectedBrand || product.brand === selectedBrand);
+  });
+  const priceHiddenCount = products.length - filteredProducts.length;
+
+  const visibleProducts = useMemo(() => {
+    if (productSort === "relevance") return filteredProducts;
+
+    return [...filteredProducts].sort((a, b) => {
+      if (productSort === "name") return a.name.localeCompare(b.name, "is");
+
+      if (productSort === "price-low" || productSort === "price-high") {
+        const aPrice = a.onSale ? a.discountedPrice : a.price;
+        const bPrice = b.onSale ? b.discountedPrice : b.price;
+        return productSort === "price-low" ? aPrice - bPrice : bPrice - aPrice;
+      }
+
+      if (productSort === "discount-high") {
+        return (b.discountPercent ?? 0) - (a.discountPercent ?? 0);
+      }
+
+      const aUnitPrice = a.pricePerKilo ?? Number.POSITIVE_INFINITY;
+      const bUnitPrice = b.pricePerKilo ?? Number.POSITIVE_INFINITY;
+      return aUnitPrice - bUnitPrice;
+    });
+  }, [filteredProducts, productSort]);
+
   const {
     nutrition,
     loading: nutritionLoading,
     error: nutritionError,
   } = useProductNutrition(
-    products.map((product) => product.sku)
+    Array.from(new Set([
+      ...visibleProducts.map((product) => product.sku),
+      ...comparisonProducts.map((product) => product.sku),
+    ]))
   );
 
+  function toggleComparison(product: import("@/lib/kronan/models").ExplorerProduct) {
+    setComparisonProducts((current) => {
+      if (current.some((item) => item.sku === product.sku)) {
+        return current.filter((item) => item.sku !== product.sku);
+      }
+      if (current.length >= 3) return current;
+      return [...current, product];
+    });
+  }
+
+  const sortedProducts = useMemo(() => {
+    if (["relevance", "name", "price-low", "price-high", "discount-high", "unit-price-low"].includes(productSort)) {
+      return visibleProducts;
+    }
+
+    return [...visibleProducts].sort((a, b) => {
+      const aNutrition = normalizeNutrition(nutrition[a.sku]);
+      const bNutrition = normalizeNutrition(nutrition[b.sku]);
+      const nutrient = productSort === "protein-high"
+        ? "protein"
+        : productSort === "fiber-high"
+          ? "dietaryFiber"
+          : productSort === "energy-low"
+            ? "energyKcal"
+            : "sugars";
+      const aValue = aNutrition?.[nutrient] ?? null;
+      const bValue = bNutrition?.[nutrient] ?? null;
+
+      if (aValue === null && bValue === null) return 0;
+      if (aValue === null) return 1;
+      if (bValue === null) return -1;
+      return productSort.endsWith("-high") ? bValue - aValue : aValue - bValue;
+    });
+  }, [nutrition, productSort, visibleProducts]);
+
   const hasActiveSearch =
-    selectedTag !== null ||
+    selectedTags.length > 0 ||
     selectedCategorySlug !== null ||
     query.trim().length >= 2;
 
   function handleSearch(value: string) {
     setQuery(value);
     setPage(1);
+    updateFilterUrl(value, selectedTags, selectedCategorySlug, availableOnly);
   }
 
-  function handleTagChange(tag: ProductTag | null) {
-    setSelectedTag(tag);
+  function handleTagToggle(tag: ProductTag) {
+    const nextTags = selectedTags.some((selectedTag) => selectedTag.slug === tag.slug)
+      ? selectedTags.filter((selectedTag) => selectedTag.slug !== tag.slug)
+      : [...selectedTags, tag];
+    setSelectedTags(nextTags);
     setPage(1);
+    updateFilterUrl(query, nextTags, selectedCategorySlug, availableOnly);
   }
 
   function handleCategoryChange(slug: string | null) {
     setSelectedCategorySlug(slug || null);
     setQuery("");
     setPage(1);
+    const nextTags = slug
+      ? selectedTags.filter((tag) => tag.slug === PRODUCT_TAGS.KEYHOLE)
+      : selectedTags;
+    setSelectedTags(nextTags);
+    updateFilterUrl("", nextTags, slug || null, availableOnly);
   }
 
   function handleAvailabilityChange(
     checked: boolean
   ) {
     setAvailableOnly(checked);
+    updateFilterUrl(query, selectedTags, selectedCategorySlug, checked);
 
     if (isKeyhole) {
       setPage(1);
     }
+  }
+
+  function updateFilterUrl(
+    nextQuery: string,
+    nextTags: ProductTag[],
+    nextCategory: string | null,
+    nextAvailableOnly: boolean,
+    nextPage = 1
+  ) {
+    const params = new URLSearchParams();
+    if (nextQuery.trim()) params.set("q", nextQuery.trim());
+    if (nextTags.length === 1) params.set("tag", nextTags[0].slug);
+    if (nextTags.length > 1) params.set("tags", nextTags.map((tag) => tag.slug).join(","));
+    if (nextCategory) params.set("category", nextCategory);
+    if (!nextAvailableOnly) params.set("available", "all");
+    if (nextPage > 1) params.set("page", String(nextPage));
+    const queryString = params.toString();
+    window.history.replaceState(null, "", queryString ? `/products?${queryString}` : "/products");
+  }
+
+  function changePage(nextPage: number) {
+    const safePage = Math.max(1, nextPage);
+    setPage(safePage);
+    updateFilterUrl(query, selectedTags, selectedCategorySlug, availableOnly, safePage);
+  }
+
+  function clearProductFilters() {
+    setQuery("");
+    setSelectedTags([]);
+    setSelectedCategorySlug(null);
+    setAvailableOnly(true);
+    setMinPrice("");
+    setMaxPrice("");
+    setSelectedBrand("");
+    setPage(1);
+    updateFilterUrl("", [], null, true);
   }
 
   function addExcludedIngredient(value: string) {
@@ -221,9 +418,7 @@ export default function ProductExplorer() {
             keyholeSelected={isKeyhole && selectedCategorySlug === null}
             onSelectKeyhole={() => {
               handleCategoryChange(null);
-              handleTagChange(
-                isKeyhole ? null : KEYHOLE_TAG
-              );
+              handleTagToggle(KEYHOLE_TAG);
             }}
           />
         </aside>
@@ -247,6 +442,16 @@ export default function ProductExplorer() {
           aria-label="Leita að vörum"
           className="w-full rounded-xl border border-border bg-surface px-4 py-3 text-sm text-foreground outline-none transition placeholder:text-muted focus:border-accent focus:ring-2 focus:ring-accent/20"
         />
+        {query && (
+          <button
+            type="button"
+            onClick={() => handleSearch("")}
+            className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-secondary hover:text-foreground"
+            aria-label="Hreinsa vöruleit"
+          >
+            Hreinsa
+          </button>
+        )}
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-4">
@@ -254,12 +459,12 @@ export default function ProductExplorer() {
           <button
             type="button"
             aria-pressed={
-              selectedTag === null &&
+              selectedTags.length === 0 &&
               selectedCategorySlug === null
             }
-            onClick={() => handleTagChange(null)}
+            onClick={clearProductFilters}
             className={`rounded-full border px-4 py-2 text-sm font-medium transition ${
-              selectedTag === null &&
+              selectedTags.length === 0 &&
               selectedCategorySlug === null
                 ? "border-foreground bg-foreground text-background"
                 : "border-border bg-surface text-secondary hover:bg-surface-hover"
@@ -272,9 +477,7 @@ export default function ProductExplorer() {
             type="button"
             aria-pressed={isKeyhole}
             onClick={() =>
-              handleTagChange(
-                isKeyhole ? null : KEYHOLE_TAG
-              )
+              handleTagToggle(KEYHOLE_TAG)
             }
             className={`rounded-full border px-4 py-2 text-sm font-medium transition ${
               isKeyhole
@@ -291,7 +494,87 @@ export default function ProductExplorer() {
           checked={availableOnly}
           onChange={handleAvailabilityChange}
         />
+        {(query || selectedTags.length > 0 || selectedCategorySlug || !availableOnly) && (
+          <button
+            type="button"
+            onClick={clearProductFilters}
+            className="text-xs font-medium text-accent-foreground hover:underline"
+          >
+            Hreinsa síur
+          </button>
+        )}
       </div>
+
+      {(query.trim() || selectedTags.length > 0 || selectedCategorySlug || !availableOnly || minPrice || maxPrice || selectedBrand) && (
+        <div className="flex flex-wrap items-center gap-2" aria-label="Virkar síur">
+          <span className="text-xs font-medium text-muted">Virkar síur:</span>
+          {query.trim() && (
+            <button type="button" onClick={() => handleSearch("")} className="rounded-full border border-border bg-surface-muted px-3 py-1.5 text-xs text-secondary hover:text-foreground">
+              Leit: {query.trim()} ×
+            </button>
+          )}
+          {selectedTags.map((tag) => (
+            <button key={tag.slug} type="button" onClick={() => handleTagToggle(tag)} className="rounded-full border border-accent-border bg-accent-surface px-3 py-1.5 text-xs text-accent-foreground">
+              {tag.name} ×
+            </button>
+          ))}
+          {selectedCategorySlug && (
+            <button type="button" onClick={() => handleCategoryChange(null)} className="rounded-full border border-accent-border bg-accent-surface px-3 py-1.5 text-xs text-accent-foreground">
+              {selectedCategoryName ?? selectedCategorySlug} ×
+            </button>
+          )}
+          {!availableOnly && (
+            <button type="button" onClick={() => handleAvailabilityChange(true)} className="rounded-full border border-border bg-surface-muted px-3 py-1.5 text-xs text-secondary hover:text-foreground">
+              Sýna uppseldar vörur ×
+            </button>
+          )}
+          {selectedBrand && (
+            <button type="button" onClick={() => setSelectedBrand("")} className="rounded-full border border-border bg-surface-muted px-3 py-1.5 text-xs text-secondary hover:text-foreground">
+              Vörumerki: {selectedBrand} ×
+            </button>
+          )}
+        </div>
+      )}
+
+      {availableTags.filter((tag) => tag.slug !== PRODUCT_TAGS.KEYHOLE).length > 0 && (
+        <div className="flex flex-wrap items-center gap-2" aria-label="Önnur vörumerki">
+          <span className="text-xs font-medium text-muted">Önnur merki:</span>
+          {availableTags.filter((tag) => tag.slug !== PRODUCT_TAGS.KEYHOLE).map((tag) => (
+            <button
+              key={tag.slug}
+              type="button"
+              aria-pressed={selectedTags.some((selectedTag) => selectedTag.slug === tag.slug)}
+              onClick={() => handleTagToggle(tag)}
+              className={`rounded-full border px-3 py-1.5 text-xs transition ${selectedTags.some((selectedTag) => selectedTag.slug === tag.slug) ? "border-accent-border bg-accent-surface text-accent-foreground" : "border-border bg-surface-muted text-secondary hover:border-accent-border hover:text-accent-foreground"}`}
+            >
+              {tag.name}
+            </button>
+          ))}
+        </div>
+      )}
+
+      <div className="rounded-xl border border-border-subtle bg-surface p-4">
+        <h3 className="text-sm font-semibold text-foreground">Verðbil</h3>
+        <div className="mt-3 grid gap-3 sm:grid-cols-2">
+          <label className="text-xs text-secondary">Lágmarksverð
+            <input type="number" min="0" value={minPrice} onChange={(event) => setMinPrice(event.target.value)} placeholder="0 kr." className="mt-1 w-full rounded-lg border border-border bg-surface-muted px-3 py-2 text-sm text-foreground outline-none placeholder:text-muted focus:border-accent" />
+          </label>
+          <label className="text-xs text-secondary">Hámarksverð
+            <input type="number" min="0" value={maxPrice} onChange={(event) => setMaxPrice(event.target.value)} placeholder="Engin takmörk" className="mt-1 w-full rounded-lg border border-border bg-surface-muted px-3 py-2 text-sm text-foreground outline-none placeholder:text-muted focus:border-accent" />
+          </label>
+        </div>
+        <p className="mt-2 text-xs text-muted">Síar vörurnar sem birtast á þessari síðu.</p>
+      </div>
+
+      {Array.from(new Set(products.map((product) => product.brand).filter((brand): brand is string => Boolean(brand)))).length > 0 && (
+        <label className="flex max-w-md items-center gap-2 rounded-xl border border-border-subtle bg-surface p-4 text-sm text-secondary">
+          Vörumerki
+          <select value={selectedBrand} onChange={(event) => setSelectedBrand(event.target.value)} className="min-w-0 flex-1 rounded-lg border border-border bg-surface-muted px-3 py-2 text-foreground">
+            <option value="">Öll vörumerki</option>
+            {Array.from(new Set(products.map((product) => product.brand).filter((brand): brand is string => Boolean(brand)))).sort((a, b) => a.localeCompare(b, "is")).map((brand) => <option key={brand} value={brand}>{brand}</option>)}
+          </select>
+        </label>
+      )}
 
       <div className="rounded-xl border border-border-subtle bg-surface p-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -445,7 +728,7 @@ export default function ProductExplorer() {
 
           {availableOnly && !isKeyhole && (
             <p className="text-xs text-muted">
-              {products.length} af{" "}
+              {visibleProducts.length} af{" "}
               {allProducts.length} vörum á þessari
               síðu sýndar
             </p>
@@ -469,11 +752,40 @@ export default function ProductExplorer() {
             </p>
           )}
 
+          {priceHiddenCount > 0 && (
+            <p className="text-xs text-muted">{priceHiddenCount} vara falin vegna verðsíu</p>
+          )}
+
           {detailsLoading && excludedIngredients.length > 0 && (
             <p className="text-xs text-muted">
               Sæki innihaldsupplýsingar...
             </p>
           )}
+        </div>
+      )}
+
+      {visibleProducts.length > 1 && (
+        <div className="flex justify-end">
+          <label className="flex items-center gap-2 text-sm text-secondary">
+            Raða eftir
+            <select
+              value={productSort}
+              onChange={(event) => setProductSort(event.target.value as ProductSort)}
+              className="rounded-lg border border-border bg-surface px-3 py-2 text-sm text-foreground outline-none focus:border-accent"
+              aria-label="Raða vörum eftir"
+            >
+              <option value="relevance">Mestu samræmi</option>
+              <option value="name">Vöruheiti</option>
+              <option value="price-low">Lægsta verð</option>
+              <option value="price-high">Hæsta verð</option>
+              <option value="discount-high">Mest afsláttur</option>
+              <option value="unit-price-low">Lægsta samanburðarverð</option>
+              <option value="protein-high">Mest prótein</option>
+              <option value="fiber-high">Mest trefjar</option>
+              <option value="energy-low">Minnstar hitaeiningar</option>
+              <option value="sugar-low">Minnstur sykur</option>
+            </select>
+          </label>
         </div>
       )}
 
@@ -556,7 +868,7 @@ export default function ProductExplorer() {
         !error &&
         hasActiveSearch &&
         data &&
-        products.length === 0 && (
+        visibleProducts.length === 0 && (
           <div className="rounded-2xl border border-dashed border-border bg-surface p-8 text-center">
             <h3 className="font-semibold text-foreground">
               {availableOnly
@@ -581,22 +893,70 @@ export default function ProductExplorer() {
                 Sýna allar vörur
               </button>
             )}
+            {priceHiddenCount > 0 && <p className="mt-3 text-sm text-secondary">Breyttu verðbilinu til að sjá fleiri vörur.</p>}
+            {page > 1 && (
+              <button
+                type="button"
+                onClick={() => changePage(page - 1)}
+                className="mt-4 ml-2 rounded-lg border border-border px-4 py-2 text-sm font-medium text-secondary transition hover:bg-surface-hover hover:text-foreground"
+              >
+                Fara á fyrri síðu
+              </button>
+            )}
           </div>
         )}
 
-      {products.length > 0 && (
+      {visibleProducts.length > 0 && (
         <div className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-4">
-          {products.map((product) => (
+          {sortedProducts.map((product) => (
             <ProductCard
               key={product.sku}
               product={product}
               nutrition={nutrition[product.sku]}
               nutritionLoading={nutritionLoading}
               nutritionError={Boolean(nutritionError)}
+              isCompared={comparisonProducts.some((item) => item.sku === product.sku)}
+              onToggleCompare={() => toggleComparison(product)}
               onOpenDetails={() => setSelectedProduct(product)}
             />
           ))}
         </div>
+      )}
+
+      {comparisonProducts.length > 0 && (
+        <section className="rounded-2xl border border-accent-border bg-accent-surface p-4 sm:p-5" aria-labelledby="product-comparison-title">
+          <div className="flex items-start justify-between gap-4">
+            <div>
+              <h2 id="product-comparison-title" className="text-lg font-bold">Vörusamanburður</h2>
+              <p className="mt-1 text-xs text-secondary">Veldu allt að þrjár vörur. Næringargildi eru sýnd þegar þau eru tiltæk.</p>
+            </div>
+            <button type="button" onClick={() => setComparisonProducts([])} className="text-xs text-secondary hover:text-foreground">Hreinsa</button>
+          </div>
+          <div className="mt-4 overflow-x-auto">
+            <table className="w-full min-w-[640px] text-left text-sm">
+              <thead>
+                <tr className="border-b border-accent-border text-secondary">
+                  <th className="px-2 py-2 font-medium">Upplýsingar</th>
+                  {comparisonProducts.map((product) => <th key={product.sku} className="px-2 py-2 font-semibold text-foreground">{product.name}</th>)}
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-accent-border/60">
+                <tr><th className="px-2 py-2 font-medium text-secondary">Verð</th>{comparisonProducts.map((product) => <td key={product.sku} className="px-2 py-2 font-medium">{formatPrice(product.onSale ? product.discountedPrice : product.price)}</td>)}</tr>
+                <tr><th className="px-2 py-2 font-medium text-secondary">Samanburðarverð</th>{comparisonProducts.map((product) => <td key={product.sku} className="px-2 py-2">{product.pricePerKilo ? `${formatPrice(product.pricePerKilo)} / kg` : "—"}</td>)}</tr>
+                <tr><th className="px-2 py-2 font-medium text-secondary">Magn í sölueiningu</th>{comparisonProducts.map((product) => <td key={product.sku} className="px-2 py-2">{comparisonDetails[product.sku]?.qtyInSalesUnit ?? "—"}</td>)}</tr>
+                <tr><th className="px-2 py-2 font-medium text-secondary">Prótein</th>{comparisonProducts.map((product) => <td key={product.sku} className="px-2 py-2">{formatNutrient(normalizeNutrition(nutrition[product.sku])?.protein ?? null)}</td>)}</tr>
+                <tr><th className="px-2 py-2 font-medium text-secondary">Trefjar</th>{comparisonProducts.map((product) => <td key={product.sku} className="px-2 py-2">{formatNutrient(normalizeNutrition(nutrition[product.sku])?.dietaryFiber ?? null)}</td>)}</tr>
+                <tr><th className="px-2 py-2 font-medium text-secondary">Skráargatið</th>{comparisonProducts.map((product) => <td key={product.sku} className="px-2 py-2">{product.tags.some((tag) => tag.slug === PRODUCT_TAGS.KEYHOLE) ? "Já" : "Nei"}</td>)}</tr>
+                <tr><th className="px-2 py-2 align-top font-medium text-secondary">Útilokað hráefni</th>{comparisonProducts.map((product) => {
+                  const match = findExcludedIngredient(comparisonDetails[product.sku]?.description, excludedIngredients);
+                  return <td key={product.sku} className={`px-2 py-2 align-top ${match ? "font-medium text-danger" : "text-secondary"}`}>{match ?? "Ekkert fundið"}</td>;
+                })}</tr>
+                <tr><th className="px-2 py-2 align-top font-medium text-secondary">Innihald</th>{comparisonProducts.map((product) => <td key={product.sku} className="max-w-xs whitespace-pre-wrap px-2 py-2 align-top text-secondary">{comparisonDetails[product.sku]?.description ?? "Engar innihaldsupplýsingar"}</td>)}</tr>
+              </tbody>
+            </table>
+          </div>
+          {comparisonDetailsLoading && <p className="mt-3 text-xs text-secondary">Sæki pakkaupplýsingar…</p>}
+        </section>
       )}
 
       {data && data.pageCount > 1 && (
@@ -604,11 +964,7 @@ export default function ProductExplorer() {
           <button
             type="button"
             disabled={page <= 1 || loading}
-            onClick={() =>
-              setPage((current) =>
-                Math.max(1, current - 1)
-              )
-            }
+            onClick={() => changePage(page - 1)}
             className="rounded-lg border border-border bg-surface px-4 py-2 text-sm font-medium transition hover:bg-surface-hover disabled:opacity-40"
           >
             Fyrri
@@ -621,9 +977,7 @@ export default function ProductExplorer() {
           <button
             type="button"
             disabled={!data.hasNextPage || loading}
-            onClick={() =>
-              setPage((current) => current + 1)
-            }
+            onClick={() => changePage(page + 1)}
             className="rounded-lg border border-border bg-surface px-4 py-2 text-sm font-medium transition hover:bg-surface-hover disabled:opacity-40"
           >
             Næsta

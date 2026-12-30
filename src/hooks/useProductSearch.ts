@@ -33,20 +33,23 @@ interface SearchState {
 export function useProductSearch(
   query: string,
   page = 1,
-  tag: ProductTag | null = null,
+  tags: ProductTag[] = [],
   availableOnly = true,
   categorySlug: string | null = null
 ) {
   const searchTerm = query.trim();
 
-  const tagSlug = tag?.slug ?? null;
-  const tagName = tag?.name ?? null;
+  const tagSlug = tags[0]?.slug ?? null;
+  const tagName = tags[0]?.name ?? null;
+  const tagSlugs = tags.map((tag) => tag.slug);
+  const tagSlugsKey = tagSlugs.join("|");
+  const hasMultipleTags = tags.length > 1;
 
   const isKeyhole =
-    tagSlug === PRODUCT_TAGS.KEYHOLE;
+    tags.some((tag) => tag.slug === PRODUCT_TAGS.KEYHOLE);
 
   const effectiveQuery =
-    categorySlug || (tagSlug && !isKeyhole)
+    categorySlug || (tags.length > 0 && (!isKeyhole || hasMultipleTags))
       ? ""
       : searchTerm;
 
@@ -56,8 +59,7 @@ export function useProductSearch(
   const searchKey = JSON.stringify([
     effectiveQuery,
     page,
-    tagSlug,
-    tagName,
+    tagSlugsKey,
     categorySlug,
     serverAvailabilityFilter,
   ]);
@@ -65,7 +67,7 @@ export function useProductSearch(
   const isValid =
     effectiveQuery.length <= 64 &&
     (
-      tagSlug !== null ||
+      tags.length > 0 ||
       categorySlug !== null ||
       effectiveQuery.length >= 2
     );
@@ -95,6 +97,9 @@ export function useProductSearch(
 
           url =
             `/api/kronan/categories/${encodeURIComponent(categorySlug)}/products?${params}`;
+        } else if (hasMultipleTags) {
+          params.set("slugs", tagSlugsKey.replaceAll("|", ","));
+          url = `/api/kronan/products/by-tags?${params}`;
         } else if (isKeyhole) {
           params.set("q", effectiveQuery);
 
@@ -154,6 +159,15 @@ export function useProductSearch(
               })),
             };
           }
+        } else if (hasMultipleTags) {
+          const combinedData = await response.json() as ExplorerProductPage;
+          data = {
+            ...combinedData,
+            products: combinedData.products.map((product) => ({
+              ...product,
+              tags,
+            })),
+          };
         } else if (isKeyhole) {
           data = await response.json();
         } else if (tagSlug) {
@@ -205,8 +219,11 @@ export function useProductSearch(
     searchKey,
     isValid,
     isKeyhole,
+    hasMultipleTags,
     tagSlug,
     tagName,
+    tagSlugsKey,
+    tags,
     serverAvailabilityFilter,
     categorySlug,
   ]);

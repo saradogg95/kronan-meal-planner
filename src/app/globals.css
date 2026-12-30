@@ -88,3 +88,16 @@ button:disabled {
   scrollbar-width: thin;
   scrollbar-color: var(--border) var(--background);
 }
+
+@media print {
+  body {
+    background: white;
+    color: black;
+  }
+
+  header,
+  footer,
+  .print-hidden {
+    display: none !important;
+  }
+}

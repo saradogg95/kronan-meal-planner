@@ -1,6 +1,7 @@
 
 import Image from "next/image";
 import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
 
 import ProductNutrition from "./ProductNutrition";
 
@@ -13,12 +14,17 @@ import type {
   ProductNutrition as Nutrition,
 } from "@/lib/kronan/models";
 
+const FAVORITE_PRODUCTS_KEY = "maltidaplan.favorite-products";
+
 interface ProductCardProps {
   product: ExplorerProduct;
   nutrition?: Nutrition | null;
   nutritionLoading?: boolean;
   nutritionError?: boolean;
   onOpenDetails?: () => void;
+  isCompared?: boolean;
+  onToggleCompare?: () => void;
+  ingredientWarning?: string;
 }
 
 export default function ProductCard({
@@ -27,9 +33,48 @@ export default function ProductCard({
   nutritionLoading = false,
   nutritionError = false,
   onOpenDetails,
+  isCompared = false,
+  onToggleCompare,
+  ingredientWarning,
 }: ProductCardProps) {
   const { addProduct } = useCart();
   const router = useRouter();
+  const [isFavorite, setIsFavorite] = useState(false);
+
+  useEffect(() => {
+    function refreshFavorite() {
+      const saved = window.localStorage.getItem(FAVORITE_PRODUCTS_KEY);
+      if (!saved) {
+        setIsFavorite(false);
+        return;
+      }
+      try {
+        const products = JSON.parse(saved) as ExplorerProduct[];
+        setIsFavorite(products.some((item) => item.sku === product.sku));
+      } catch {
+        setIsFavorite(false);
+      }
+    }
+
+    refreshFavorite();
+    window.addEventListener("maltidaplan:favorite-products-changed", refreshFavorite);
+    return () => window.removeEventListener("maltidaplan:favorite-products-changed", refreshFavorite);
+  }, [product.sku]);
+
+  function toggleFavorite() {
+    const saved = window.localStorage.getItem(FAVORITE_PRODUCTS_KEY);
+    let products: ExplorerProduct[] = [];
+    try {
+      products = saved ? JSON.parse(saved) as ExplorerProduct[] : [];
+    } catch {
+      products = [];
+    }
+    const next = products.some((item) => item.sku === product.sku)
+      ? products.filter((item) => item.sku !== product.sku)
+      : [...products, product];
+    window.localStorage.setItem(FAVORITE_PRODUCTS_KEY, JSON.stringify(next));
+    window.dispatchEvent(new Event("maltidaplan:favorite-products-changed"));
+  }
   const isKeyhole = product.tags.some(
     (tag) => tag.slug === PRODUCT_TAGS.KEYHOLE
   );
@@ -64,6 +109,19 @@ export default function ProductCard({
             -{product.discountPercent}%
           </div>
         )}
+
+      <button
+        type="button"
+        onClick={(event) => {
+          event.stopPropagation();
+          toggleFavorite();
+        }}
+        className="absolute right-3 top-3 z-10 rounded-full border border-border bg-surface px-2.5 py-1 text-xs text-secondary hover:text-warning"
+        aria-label={isFavorite ? `Fjarlægja ${product.name} úr uppáhaldi` : `Bæta ${product.name} í uppáhald`}
+        aria-pressed={isFavorite}
+      >
+        {isFavorite ? "★" : "☆"}
+      </button>
 
       <div className="relative aspect-square overflow-hidden rounded-xl bg-stone-100">
         {product.thumbnail ? (
@@ -135,6 +193,12 @@ export default function ProductCard({
         />
       </div>
 
+      {ingredientWarning && (
+        <p className="mt-3 rounded-lg border border-danger-border bg-danger-surface px-2 py-2 text-xs font-medium text-danger">
+          Inniheldur útilokað hráefni: {ingredientWarning}
+        </p>
+      )}
+
       <div className="mt-auto pt-4">
         <div className="border-t border-border-subtle pt-3">
           {product.onSale &&
@@ -166,6 +230,17 @@ export default function ProductCard({
             </p>
           )}
 
+          {product.pricePerKilo !== null && product.pricePerKilo > 0 && (
+            <p className="mt-1 text-xs text-secondary">
+              Samanburðarverð: {formatPrice(product.pricePerKilo)} / kg
+            </p>
+          )}
+          {product.baseComparisonUnit && (
+            <p className="mt-1 text-xs text-muted">
+              Miðað við {product.baseComparisonUnit}
+            </p>
+          )}
+
           {product.temporaryShortage && (
             <p className="mt-2 text-xs font-medium text-warning">
               Tímabundið uppselt
@@ -182,6 +257,19 @@ export default function ProductCard({
           >
             Bæta í körfu
           </button>
+          {onToggleCompare && (
+            <button
+              type="button"
+              onClick={(event) => {
+                event.stopPropagation();
+                onToggleCompare();
+              }}
+              className={`mt-2 w-full rounded-lg border px-3 py-2 text-sm font-medium ${isCompared ? "border-accent-border bg-accent-surface text-accent-foreground" : "border-border text-secondary hover:bg-surface-hover hover:text-foreground"}`}
+              aria-pressed={isCompared}
+            >
+              {isCompared ? "Hætta samanburði" : "Bera saman"}
+            </button>
+          )}
           <button
             type="button"
             onClick={(event) => {

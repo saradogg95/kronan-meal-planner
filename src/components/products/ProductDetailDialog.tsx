@@ -132,6 +132,45 @@ export default function ProductDetailDialog({
                 </div>
 
                 <div>
+                  <h3 className="text-sm font-semibold text-foreground">Vöruflokkur</h3>
+                  {product.categoryPath ? (
+                    <p className="mt-2 text-sm text-secondary">{product.categoryPath}</p>
+                  ) : (
+                    <p className="mt-2 text-sm text-warning">Vöruflokkur er ekki tiltækur.</p>
+                  )}
+                </div>
+
+                {(detail.qtyInSalesUnit !== null && detail.qtyInSalesUnit !== undefined
+                  || detail.qtyPerBaseCompUnit !== null && detail.qtyPerBaseCompUnit !== undefined
+                  || detail.countryOfOrigin) && (
+                  <div>
+                    <h3 className="text-sm font-semibold text-foreground">
+                      Magn og uppruni
+                    </h3>
+                    <dl className="mt-2 space-y-1 text-sm">
+                      {detail.qtyInSalesUnit !== null && detail.qtyInSalesUnit !== undefined && detail.qtyInSalesUnit > 0 && (
+                        <div className="flex justify-between gap-4">
+                          <dt className="text-secondary">Magn í sölueiningu</dt>
+                          <dd className="text-right text-foreground">{detail.qtyInSalesUnit}</dd>
+                        </div>
+                      )}
+                      {detail.qtyPerBaseCompUnit !== null && detail.qtyPerBaseCompUnit !== undefined && detail.qtyPerBaseCompUnit > 0 && (
+                        <div className="flex justify-between gap-4">
+                          <dt className="text-secondary">Magn á samanburðareiningu</dt>
+                          <dd className="text-right text-foreground">{detail.qtyPerBaseCompUnit}</dd>
+                        </div>
+                      )}
+                      {detail.countryOfOrigin && (
+                        <div className="flex justify-between gap-4">
+                          <dt className="text-secondary">Upprunaland</dt>
+                          <dd className="text-right text-foreground">{detail.countryOfOrigin}</dd>
+                        </div>
+                      )}
+                    </dl>
+                  </div>
+                )}
+
+                <div>
                   <h3 className="text-sm font-semibold text-foreground">
                     Næringargildi
                   </h3>

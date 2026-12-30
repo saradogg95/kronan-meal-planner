@@ -269,7 +269,7 @@ to search for.
 - [x] Add pagination.
 - [ ] Improve search result relevance.
 - [ ] Preserve search state when navigating.
-- [ ] Improve pagination edge cases.
+- [x] Improve pagination edge cases.
 - [ ] Consider storing filters in URL parameters.
 - [ ] Add clear-search functionality.
 - [ ] Add clear-filters functionality.
@@ -286,12 +286,12 @@ to search for.
 - [x] Display product tags.
 - [x] Display unavailable status.
 - [x] Display nutritional information.
-- [ ] Display package sizes consistently.
-- [ ] Display comparable unit prices.
+- [x] Display package sizes consistently.
+- [x] Display comparable unit prices.
 - [ ] Add product detail navigation.
 - [ ] Display ingredient exclusion warnings.
 - [ ] Display ingredient information availability.
-- [ ] Add favorite product action.
+- [x] Add favorite product action.
 
 ### Product categories
 
@@ -307,7 +307,7 @@ to search for.
 - [ ] Identify non-food categories.
 - [ ] Exclude non-food products from ingredient
       selection.
-- [ ] Handle unknown product categories.
+- [x] Handle unknown product categories.
 - [ ] Allow browsing of all supported food categories.
 
 Do not assume every Skráargatið product is food.
@@ -350,10 +350,10 @@ It is not a guarantee of physical stock.
 - [x] Implement Skráargatið filter.
 - [x] Implement combined Skráargatið and search.
 - [x] Combine Skráargatið and availability filters.
-- [ ] Support additional relevant tags.
-- [ ] Support multiple compatible tag filters.
-- [ ] Display active tag filters.
-- [ ] Support removing individual tag filters.
+- [x] Support additional relevant tags.
+- [x] Support multiple compatible tag filters.
+- [x] Display active tag filters.
+- [x] Support removing individual tag filters.
 
 ### Completion criteria
 
@@ -491,8 +491,8 @@ and nutritional information.
 - [ ] Category.
 - [ ] Availability.
 - [ ] Skráargatið.
-- [ ] Price range.
-- [ ] Brand.
+- [x] Price range.
+- [x] Brand.
 - [ ] Icelandic products.
 - [ ] Organic products.
 - [ ] Vegan products.
@@ -783,16 +783,16 @@ ingredient-filtered counts.
 
 ### Sorting
 
-- [ ] Relevance.
-- [ ] Product name.
-- [ ] Lowest price.
-- [ ] Highest price.
-- [ ] Lowest comparable unit price.
-- [ ] Highest protein content.
-- [ ] Highest fiber content.
-- [ ] Lowest energy content.
-- [ ] Lowest sugar content.
-- [ ] Largest discount.
+- [x] Relevance.
+- [x] Product name.
+- [x] Lowest price.
+- [x] Highest price.
+- [x] Lowest comparable unit price.
+- [x] Highest protein content.
+- [x] Highest fiber content.
+- [x] Lowest energy content.
+- [x] Lowest sugar content.
+- [x] Largest discount.
 
 Only compare nutritional values when their
 measurement bases are compatible.
@@ -807,14 +807,14 @@ global result sorting.
 
 Priority: P2
 
-- [ ] Select products for comparison.
-- [ ] Compare nutritional information.
-- [ ] Compare ingredient declarations.
-- [ ] Compare excluded ingredient matches.
-- [ ] Compare package sizes.
-- [ ] Compare prices.
+- [x] Select products for comparison.
+- [x] Compare nutritional information.
+- [x] Compare ingredient declarations.
+- [x] Compare excluded ingredient matches.
+- [x] Compare package sizes.
+- [x] Compare prices.
 - [ ] Compare comparable unit prices.
-- [ ] Compare product tags.
+- [x] Compare product tags.
 - [ ] Compare protein per 100 kcal.
 - [ ] Compare fiber per 100 kcal.
 - [ ] Compare estimated cost per gram of protein.
@@ -829,10 +829,10 @@ bases and compatible units.
 - [ ] Remove favorite products.
 - [ ] Browse favorite products.
 - [ ] Search favorite products.
-- [ ] Refresh favorite product availability.
-- [ ] Refresh favorite product prices.
+- [x] Refresh favorite product availability.
+- [x] Refresh favorite product prices.
 - [ ] Refresh relevant ingredient information.
-- [ ] Warn when favorite products conflict with
+- [x] Warn when favorite products conflict with
       saved ingredient exclusions.
 
 ### Completion criteria
@@ -1044,7 +1044,7 @@ reuse recipes connected to real grocery products.
 - [ ] Handle missing or unavailable products.
 - [ ] Preserve recipe source attribution.
 - [ ] Validate recipes against ingredient exclusions.
-- [ ] Identify recipes with unknown ingredient data.
+- [x] Identify recipes with unknown ingredient data.
 
 ### Custom recipes
 
@@ -1115,10 +1115,10 @@ Explain the conflict and allow the user to review it.
 
 ### Recipe organization
 
-- [ ] Favorite recipes.
-- [ ] Search saved recipes.
+- [x] Favorite recipes.
+- [x] Search saved recipes.
 - [ ] Filter recipes by meal type.
-- [ ] Filter recipes by cooking time.
+- [x] Filter recipes by cooking time.
 - [ ] Filter recipes by nutritional content.
 - [ ] Filter recipes by estimated cost.
 - [ ] Filter recipes by dietary preferences.
@@ -1173,9 +1173,9 @@ meals, recipes, nutrition, preferences and costs.
 - [ ] Hádegismatur.
 - [ ] Kvöldmatur.
 - [ ] Millimál.
-- [ ] Support configurable meal types.
-- [ ] Support meals eaten away from home.
-- [ ] Support intentionally unplanned meals.
+- [x] Support configurable meal types.
+- [x] Support meals eaten away from home.
+- [x] Support intentionally unplanned meals.
 
 ### Meal planning
 
@@ -1186,12 +1186,12 @@ meals, recipes, nutrition, preferences and costs.
 - [ ] Move meals between days.
 - [ ] Copy meals between days.
 - [ ] Adjust serving sizes.
-- [ ] Duplicate a day's meal plan.
+- [x] Duplicate a day's meal plan.
 - [ ] Duplicate an entire week.
-- [ ] Save reusable meal plan templates.
+- [x] Save reusable meal plan templates.
 - [ ] Clear a week with confirmation.
 - [ ] Add meal notes.
-- [ ] Lock meals that should not change.
+- [x] Lock meals that should not change.
 
 ### Nutritional summaries
 
@@ -1211,11 +1211,11 @@ meals, recipes, nutrition, preferences and costs.
 
 ### Ingredient preference validation
 
-- [ ] Validate meals against saved exclusions.
-- [ ] Identify recipes containing excluded ingredients.
-- [ ] Identify products with unknown ingredient data.
-- [ ] Display meal-level ingredient warnings.
-- [ ] Display weekly ingredient conflict summary.
+- [x] Validate meals against saved exclusions.
+- [x] Identify recipes containing excluded ingredients.
+- [x] Identify products with unknown ingredient data.
+- [x] Display meal-level ingredient warnings.
+- [x] Display weekly ingredient conflict summary.
 - [ ] Suggest suitable ingredient substitutions.
 - [ ] Revalidate meals when preferences change.
 - [ ] Prevent automatic suggestions from violating
@@ -1239,10 +1239,10 @@ Allow the user to review and resolve conflicts.
 Priority: P1 for basic functionality.
 Priority: P2 for advanced optimization.
 
-- [ ] Identify meals suitable for preparation
+- [x] Identify meals suitable for preparation
       in advance.
 - [ ] Support batch cooking.
-- [ ] Schedule meal preparation days.
+- [x] Schedule meal preparation days.
 - [ ] Support multiple servings from one recipe.
 - [ ] Assign prepared servings to future meals.
 - [ ] Track planned leftovers.
@@ -1375,9 +1375,9 @@ strict ingredient exclusions.
 Priority: P2
 
 - [ ] Copy shopping list as text.
-- [ ] Print shopping list.
-- [ ] Export shopping list.
-- [ ] Share shopping list.
+- [x] Print shopping list.
+- [x] Export shopping list.
+- [x] Share shopping list.
 
 ### Krónan shopping integration
 

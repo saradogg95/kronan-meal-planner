@@ -2,9 +2,10 @@
 
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import type { ExplorerProduct } from "@/lib/kronan/models";
+import { findExcludedIngredient } from "@/lib/kronan/ingredient-filter";
 
 interface RecipeCard {
   token: string;
@@ -13,6 +14,7 @@ interface RecipeCard {
   slug: string;
   totalMinutes: number;
   servings?: number;
+  ingredients?: string;
   mainImage: { image: string; alt?: string } | null;
 }
 
@@ -29,6 +31,7 @@ const recipeCategories = [
   { label: "Veislan", occasionTag: 4 },
   { label: "Millimál", occasionTag: 34 },
 ];
+const FAVORITES_KEY = "maltidaplan.favorite-recipes";
 
 export default function RecipeExplorer() {
   const router = useRouter();
@@ -42,6 +45,88 @@ export default function RecipeExplorer() {
   const [error, setError] = useState<string | null>(null);
   const [selectedRecipe, setSelectedRecipe] = useState<RecipeDetail | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
+  const [excludedIngredients, setExcludedIngredients] = useState<string[]>([]);
+  const [favoriteRecipes, setFavoriteRecipes] = useState<RecipeCard[]>([]);
+  const [favoritesLoaded, setFavoritesLoaded] = useState(false);
+  const [showFavorites, setShowFavorites] = useState(false);
+  const [maxRecipeMinutes, setMaxRecipeMinutes] = useState("");
+  const openedRecipeSlug = useRef<string | null>(null);
+
+  useEffect(() => {
+    function loadExclusions() {
+      const saved = window.localStorage.getItem("maltidaplan.excluded-ingredients");
+      if (!saved) {
+        setExcludedIngredients([]);
+        return;
+      }
+      try {
+        setExcludedIngredients(JSON.parse(saved) as string[]);
+      } catch {
+        setExcludedIngredients([]);
+      }
+    }
+
+    loadExclusions();
+    function handleIngredientPreferencesChange() {
+      loadExclusions();
+    }
+    window.addEventListener("maltidaplan:ingredient-preferences-changed", handleIngredientPreferencesChange);
+    return () => window.removeEventListener("maltidaplan:ingredient-preferences-changed", handleIngredientPreferencesChange);
+  }, []);
+
+  useEffect(() => {
+    const timeout = window.setTimeout(() => {
+      const saved = window.localStorage.getItem(FAVORITES_KEY);
+      if (saved) {
+        try {
+          const parsed = JSON.parse(saved) as unknown;
+          setFavoriteRecipes(Array.isArray(parsed) && parsed.every((item) => typeof item !== "string")
+            ? parsed as RecipeCard[]
+            : []);
+        } catch {
+          window.localStorage.removeItem(FAVORITES_KEY);
+        }
+      }
+      setFavoritesLoaded(true);
+    }, 0);
+    return () => window.clearTimeout(timeout);
+  }, []);
+
+  useEffect(() => {
+    if (favoritesLoaded) window.localStorage.setItem(FAVORITES_KEY, JSON.stringify(favoriteRecipes));
+  }, [favoriteRecipes, favoritesLoaded]);
+
+  function getRecipeIngredientWarning(recipe: RecipeCard | RecipeDetail) {
+    return findExcludedIngredient(recipe.ingredients, excludedIngredients);
+  }
+
+  function toggleFavorite(recipe: RecipeCard | RecipeDetail) {
+    setFavoriteRecipes((current) => {
+      const next = current.some((item) => item.token === recipe.token)
+        ? current.filter((item) => item.token !== recipe.token)
+        : [...current, {
+          token: recipe.token,
+          name: recipe.name,
+          displayName: recipe.displayName,
+          slug: recipe.slug,
+          totalMinutes: recipe.totalMinutes,
+          servings: recipe.servings,
+          ingredients: recipe.ingredients,
+          mainImage: recipe.mainImage,
+        }];
+      window.localStorage.setItem(FAVORITES_KEY, JSON.stringify(next));
+      window.dispatchEvent(new Event("maltidaplan:favorite-recipes-changed"));
+      return next;
+    });
+  }
+
+  const normalizedRecipeQuery = query.trim().toLocaleLowerCase("is-IS");
+  const visibleRecipes = (showFavorites ? favoriteRecipes : recipes)
+    .filter((recipe) => !showFavorites
+      || !normalizedRecipeQuery
+      || recipe.name.toLocaleLowerCase("is-IS").includes(normalizedRecipeQuery)
+      || recipe.displayName.toLocaleLowerCase("is-IS").includes(normalizedRecipeQuery))
+    .filter((recipe) => !maxRecipeMinutes || recipe.totalMinutes <= Number(maxRecipeMinutes));
 
   useEffect(() => {
     const controller = new AbortController();
@@ -82,6 +167,18 @@ export default function RecipeExplorer() {
     }
   }
 
+  useEffect(() => {
+    const slug = new URLSearchParams(window.location.search).get("recipe");
+    if (!slug || openedRecipeSlug.current === slug) return;
+    openedRecipeSlug.current = slug;
+    void fetch(`/api/kronan/recipes/${encodeURIComponent(slug)}`, { cache: "no-store" })
+      .then(async (response) => {
+        if (!response.ok) throw new Error("recipe detail");
+        setSelectedRecipe(await response.json() as RecipeDetail);
+      })
+      .catch(() => setError("Ekki tókst að sækja uppskriftina."));
+  }, []);
+
   function addRecipeToMealPlan(recipe: RecipeDetail) {
     window.localStorage.setItem(
       "maltidaplan.pending-meal-recipe",
@@ -117,26 +214,36 @@ export default function RecipeExplorer() {
     <section id="uppskriftir" className="scroll-mt-24 space-y-6">
       <div>
         <h2 className="text-2xl font-bold tracking-tight">
-          {query.trim() || selectedCategory ? "Uppskriftir" : "Allar uppskriftir"}
+          {showFavorites ? "Uppáhald" : query.trim() || selectedCategory ? "Uppskriftir" : "Allar uppskriftir"}
         </h2>
         <p className="mt-1 text-sm text-secondary">Finndu uppskriftir úr Krónan API-inu.</p>
       </div>
       <input type="search" value={query} onChange={(event) => { setQuery(event.target.value); setPage(1); }} placeholder="Leita að uppskrift, hráefni eða rétti..." aria-label="Leita að uppskriftum" className="w-full rounded-xl border border-border bg-surface px-4 py-3 text-sm text-foreground outline-none placeholder:text-muted focus:border-accent focus:ring-2 focus:ring-accent/20" />
 
       <div className="flex flex-wrap gap-2" aria-label="Uppskriftarflokkar">
-        <button type="button" onClick={() => { setSelectedCategory(null); setPage(1); }} className={`rounded-full border px-4 py-2 text-sm font-medium ${!selectedCategory ? "border-foreground bg-foreground text-background" : "border-border bg-surface text-secondary hover:bg-surface-hover"}`}>Allar</button>
+        <button type="button" onClick={() => { setShowFavorites(false); setSelectedCategory(null); setPage(1); }} className={`rounded-full border px-4 py-2 text-sm font-medium ${!selectedCategory && !showFavorites ? "border-foreground bg-foreground text-background" : "border-border bg-surface text-secondary hover:bg-surface-hover"}`}>Allar</button>
         {recipeCategories.map((category) => <button key={category.label} type="button" onClick={() => { setSelectedCategory(category); setQuery(""); setPage(1); }} className={`rounded-full border px-4 py-2 text-sm font-medium ${selectedCategory?.label === category.label ? "border-accent-border bg-accent-surface text-accent-foreground" : "border-border bg-surface text-secondary hover:bg-surface-hover"}`}>{category.label}</button>)}
+        <button type="button" onClick={() => { setShowFavorites(true); setSelectedCategory(null); setQuery(""); setPage(1); }} className={`rounded-full border px-4 py-2 text-sm font-medium ${showFavorites ? "border-warning bg-warning text-background" : "border-border bg-surface text-secondary hover:bg-surface-hover"}`}>Uppáhald ({favoriteRecipes.length})</button>
       </div>
+      <label className="flex max-w-xs items-center gap-2 text-sm text-secondary">
+        Hámarkstími
+        <select value={maxRecipeMinutes} onChange={(event) => setMaxRecipeMinutes(event.target.value)} className="flex-1 rounded-lg border border-border bg-surface px-3 py-2 text-foreground">
+          <option value="">Allir tímar</option>
+          <option value="30">30 mínútur</option>
+          <option value="60">60 mínútur</option>
+          <option value="90">90 mínútur</option>
+        </select>
+      </label>
       {loading && <p className="text-sm text-secondary">Sæki uppskriftir...</p>}
       {error && <p className="rounded-xl border border-danger-border bg-danger-surface p-4 text-sm text-danger">{error}</p>}
-      {!loading && !error && recipes.length === 0 && <p className="rounded-xl border border-dashed border-border p-6 text-sm text-secondary">Engar uppskriftir fundust.</p>}
+      {!loading && !error && visibleRecipes.length === 0 && <p className="rounded-xl border border-dashed border-border p-6 text-sm text-secondary">{showFavorites ? "Engar vistaðar uppáhaldsuppskriftir fundust." : "Engar uppskriftir fundust."}</p>}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-        {recipes.map((recipe) => (
+        {visibleRecipes.map((recipe) => (
           <button key={recipe.token} type="button" onClick={() => void openRecipe(recipe)} className="overflow-hidden rounded-2xl border border-border-subtle bg-surface text-left transition hover:border-border focus-visible:outline-accent">
             <div className="relative aspect-[4/3] bg-surface-muted">
               {recipe.mainImage?.image ? <Image src={recipe.mainImage.image} alt={recipe.mainImage.alt || recipe.name} fill sizes="(max-width: 640px) 100vw, (max-width: 1280px) 33vw, 25vw" className="object-cover" /> : <div className="flex h-full items-center justify-center text-sm text-muted">Engin mynd</div>}
             </div>
-            <div className="p-4"><h3 className="font-semibold text-foreground">{recipe.displayName || recipe.name}</h3><p className="mt-2 text-xs text-secondary">{recipe.totalMinutes} mínútur{recipe.servings ? ` · ${recipe.servings} skammtar` : ""}</p></div>
+            <div className="p-4"><h3 className="font-semibold text-foreground">{recipe.displayName || recipe.name}</h3><p className="mt-2 text-xs text-secondary">{recipe.totalMinutes} mínútur{recipe.servings ? ` · ${recipe.servings} skammtar` : ""}</p>{getRecipeIngredientWarning(recipe) && <p className="mt-2 text-xs font-medium text-danger">Inniheldur útilokað hráefni: {getRecipeIngredientWarning(recipe)}</p>}</div>
           </button>
         ))}
       </div>
@@ -168,8 +275,8 @@ export default function RecipeExplorer() {
         <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 p-0 sm:items-center sm:p-6" onMouseDown={(event) => { if (event.target === event.currentTarget) setSelectedRecipe(null); }}>
           <section role="dialog" aria-modal="true" aria-labelledby="recipe-title" className="max-h-[95vh] w-full max-w-3xl overflow-y-auto rounded-t-2xl border border-border bg-surface p-5 sm:rounded-2xl sm:p-7">
             {detailLoading && !selectedRecipe ? <p className="text-secondary">Sæki uppskrift...</p> : selectedRecipe && <>
-              <div className="flex items-start justify-between gap-4"><div><p className="text-xs uppercase tracking-wide text-muted">Uppskrift</p><h2 id="recipe-title" className="mt-1 text-2xl font-bold">{selectedRecipe.displayName || selectedRecipe.name}</h2></div><button type="button" onClick={() => setSelectedRecipe(null)} aria-label="Loka uppskrift" className="rounded-lg border border-border bg-surface-muted px-3 py-2 text-lg">×</button></div>
-              <div className="mt-5 grid gap-6 md:grid-cols-[0.8fr_1.2fr]"><div className="relative aspect-[4/3] overflow-hidden rounded-xl bg-surface-muted">{selectedRecipe.mainImage?.image && <Image src={selectedRecipe.mainImage.image} alt={selectedRecipe.mainImage.alt || selectedRecipe.name} fill sizes="(max-width: 768px) 90vw, 35vw" className="object-cover" />}</div><div className="space-y-5 text-sm"><p className="text-secondary">{selectedRecipe.totalMinutes} mínútur{selectedRecipe.servings ? ` · ${selectedRecipe.servings} skammtar` : ""}</p>{selectedRecipe.ingredients && <div><h3 className="font-semibold">Hráefni</h3><p className="mt-2 whitespace-pre-wrap text-secondary">{selectedRecipe.ingredients}</p></div>}{selectedRecipe.directions && <div><h3 className="font-semibold">Leiðbeiningar</h3><p className="mt-2 whitespace-pre-wrap text-secondary">{selectedRecipe.directions}</p></div>}<button type="button" onClick={() => addRecipeToMealPlan(selectedRecipe)} className="w-full rounded-lg bg-accent px-4 py-2 font-medium text-background hover:bg-accent-foreground">Bæta í vikumatseðil</button></div></div>
+              <div className="flex items-start justify-between gap-4"><div><p className="text-xs uppercase tracking-wide text-muted">Uppskrift</p><h2 id="recipe-title" className="mt-1 text-2xl font-bold">{selectedRecipe.displayName || selectedRecipe.name}</h2></div><div className="flex gap-2"><button type="button" onClick={() => toggleFavorite(selectedRecipe)} className="rounded-lg border border-border bg-surface-muted px-3 py-2 text-sm text-secondary hover:text-warning" aria-pressed={favoriteRecipes.some((recipe) => recipe.token === selectedRecipe.token)}>{favoriteRecipes.some((recipe) => recipe.token === selectedRecipe.token) ? "★ Uppáhald" : "☆ Uppáhald"}</button><button type="button" onClick={() => setSelectedRecipe(null)} aria-label="Loka uppskrift" className="rounded-lg border border-border bg-surface-muted px-3 py-2 text-lg">×</button></div></div>
+              <div className="mt-5 grid gap-6 md:grid-cols-[0.8fr_1.2fr]"><div className="relative aspect-[4/3] overflow-hidden rounded-xl bg-surface-muted">{selectedRecipe.mainImage?.image && <Image src={selectedRecipe.mainImage.image} alt={selectedRecipe.mainImage.alt || selectedRecipe.name} fill sizes="(max-width: 768px) 90vw, 35vw" className="object-cover" />}</div><div className="space-y-5 text-sm"><p className="text-secondary">{selectedRecipe.totalMinutes} mínútur{selectedRecipe.servings ? ` · ${selectedRecipe.servings} skammtar` : ""}</p>{getRecipeIngredientWarning(selectedRecipe) && <p className="rounded-lg border border-danger-border bg-danger-surface p-3 font-medium text-danger">Inniheldur útilokað hráefni: {getRecipeIngredientWarning(selectedRecipe)}</p>}{!selectedRecipe.ingredients?.trim() && <p className="rounded-lg border border-border bg-surface-muted p-3 font-medium text-warning">Innihald uppskriftarinnar er ekki tiltækt og því ekki hægt að staðfesta hráefnin.</p>}{selectedRecipe.ingredients && <div><h3 className="font-semibold">Hráefni</h3><p className="mt-2 whitespace-pre-wrap text-secondary">{selectedRecipe.ingredients}</p></div>}{selectedRecipe.directions && <div><h3 className="font-semibold">Leiðbeiningar</h3><p className="mt-2 whitespace-pre-wrap text-secondary">{selectedRecipe.directions}</p></div>}<button type="button" onClick={() => addRecipeToMealPlan(selectedRecipe)} className="w-full rounded-lg bg-accent px-4 py-2 font-medium text-background hover:bg-accent-foreground">Bæta í vikumatseðil</button></div></div>
             </>}
           </section>
         </div>

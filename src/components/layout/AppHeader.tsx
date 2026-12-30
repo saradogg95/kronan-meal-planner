@@ -9,6 +9,8 @@ const navigation = [
   { href: "/recipes", label: "Uppskriftir" },
   { href: "/meal-plan", label: "Vikumatseðill" },
   { href: "/shopping-list", label: "Innkaupalisti" },
+  { href: "/favorites", label: "Uppáhald" },
+  { href: "/settings", label: "Stillingar" },
 ];
 
 export default function AppHeader() {
