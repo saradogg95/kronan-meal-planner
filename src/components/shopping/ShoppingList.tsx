@@ -33,6 +33,7 @@ interface SavedShoppingList {
   createdAt: string;
   items: ShoppingItem[];
   manualItems: ManualItem[];
+  checkedKeys?: string[];
 }
 
 const STORAGE_KEY = "maltidaplan.weekly-meal-plan";
@@ -258,6 +259,7 @@ export default function ShoppingList() {
         createdAt: new Date().toISOString(),
         items,
         manualItems,
+        checkedKeys: Array.from(checked),
       },
       ...current,
     ].slice(0, 20));
@@ -267,7 +269,7 @@ export default function ShoppingList() {
   function restoreList(list: SavedShoppingList) {
     setItems(list.items);
     setManualItems(list.manualItems);
-    setChecked(new Set());
+    setChecked(new Set(list.checkedKeys ?? []));
   }
 
   function deleteSavedList(id: string) {

@@ -2439,6 +2439,7 @@ without an explicit request.
 - Added API-backed recipe sorting by popularity and cooking time.
 - Added a single action to clear all active recipe filters.
 - Added removable active-filter chips to the recipe explorer.
+- Saved shopping lists now preserve purchased-item progress when reopened.
 
 ### Roadmap additions
 
