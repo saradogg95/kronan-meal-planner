@@ -2441,6 +2441,7 @@ without an explicit request.
 - Added removable active-filter chips to the recipe explorer.
 - Saved shopping lists now preserve purchased-item progress when reopened.
 - Added a responsive, keyboard-accessible mobile navigation menu.
+- Mobile navigation now exposes expanded state and closes after selection.
 
 ### Roadmap additions
 
