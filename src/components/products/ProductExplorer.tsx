@@ -379,6 +379,7 @@ export default function ProductExplorer() {
     setMinPrice("");
     setMaxPrice("");
     setSelectedBrand("");
+    setIngredientInfoOnly(false);
     setPage(1);
     updateFilterUrl("", [], null, true);
   }
@@ -497,7 +498,7 @@ export default function ProductExplorer() {
           checked={availableOnly}
           onChange={handleAvailabilityChange}
         />
-        {(query || selectedTags.length > 0 || selectedCategorySlug || !availableOnly) && (
+        {(query || selectedTags.length > 0 || selectedCategorySlug || !availableOnly || ingredientInfoOnly) && (
           <button
             type="button"
             onClick={clearProductFilters}
@@ -508,7 +509,7 @@ export default function ProductExplorer() {
         )}
       </div>
 
-      {(query.trim() || selectedTags.length > 0 || selectedCategorySlug || !availableOnly || minPrice || maxPrice || selectedBrand) && (
+      {(query.trim() || selectedTags.length > 0 || selectedCategorySlug || !availableOnly || minPrice || maxPrice || selectedBrand || ingredientInfoOnly) && (
         <div className="flex flex-wrap items-center gap-2" aria-label="Virkar síur">
           <span className="text-xs font-medium text-muted">Virkar síur:</span>
           {query.trim() && (
@@ -534,6 +535,11 @@ export default function ProductExplorer() {
           {selectedBrand && (
             <button type="button" onClick={() => setSelectedBrand("")} className="rounded-full border border-border bg-surface-muted px-3 py-1.5 text-xs text-secondary hover:text-foreground">
               Vörumerki: {selectedBrand} ×
+            </button>
+          )}
+          {ingredientInfoOnly && (
+            <button type="button" onClick={() => setIngredientInfoOnly(false)} className="rounded-full border border-border bg-surface-muted px-3 py-1.5 text-xs text-secondary hover:text-foreground">
+              Innihaldsupplýsingar tiltækar ×
             </button>
           )}
         </div>
