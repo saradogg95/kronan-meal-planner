@@ -47,6 +47,7 @@ export default function RecipeExplorer() {
   const [error, setError] = useState<string | null>(null);
   const [selectedRecipe, setSelectedRecipe] = useState<RecipeDetail | null>(null);
   const [selectedServings, setSelectedServings] = useState(1);
+  const [copiedRecipe, setCopiedRecipe] = useState(false);
   const [detailLoading, setDetailLoading] = useState(false);
   const [excludedIngredients, setExcludedIngredients] = useState<string[]>([]);
   const [favoriteRecipes, setFavoriteRecipes] = useState<RecipeCard[]>([]);
@@ -229,6 +230,25 @@ export default function RecipeExplorer() {
     return Math.round(quantity * (selectedServings / baseServings) * 100) / 100;
   }
 
+  async function copyRecipe(recipe: RecipeDetail) {
+    const text = [
+      recipe.displayName || recipe.name,
+      "",
+      "Hráefni",
+      recipe.ingredients || "Engar innihaldsupplýsingar.",
+      "",
+      "Leiðbeiningar",
+      recipe.directions || "Engar leiðbeiningar.",
+    ].join("\n");
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedRecipe(true);
+      window.setTimeout(() => setCopiedRecipe(false), 2000);
+    } catch {
+      setCopiedRecipe(false);
+    }
+  }
+
   function recipeCost(recipe: RecipeDetail) {
     let missingPrice = false;
     let unavailableProduct = false;
@@ -316,7 +336,7 @@ export default function RecipeExplorer() {
         <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 p-0 sm:items-center sm:p-6" onMouseDown={(event) => { if (event.target === event.currentTarget) setSelectedRecipe(null); }}>
           <section role="dialog" aria-modal="true" aria-labelledby="recipe-title" className="max-h-[95vh] w-full max-w-3xl overflow-y-auto rounded-t-2xl border border-border bg-surface p-5 sm:rounded-2xl sm:p-7">
             {detailLoading && !selectedRecipe ? <p className="text-secondary">Sæki uppskrift...</p> : selectedRecipe && <>
-              <div className="flex items-start justify-between gap-4"><div><p className="text-xs uppercase tracking-wide text-muted">Uppskrift</p><h2 id="recipe-title" className="mt-1 text-2xl font-bold">{selectedRecipe.displayName || selectedRecipe.name}</h2></div><div className="flex flex-wrap justify-end gap-2"><button type="button" onClick={() => void openRecipe(selectedRecipe)} className="rounded-lg border border-border bg-surface-muted px-3 py-2 text-sm text-secondary hover:text-foreground">Uppfæra upplýsingar</button><button type="button" onClick={() => toggleFavorite(selectedRecipe)} className="rounded-lg border border-border bg-surface-muted px-3 py-2 text-sm text-secondary hover:text-warning" aria-pressed={favoriteRecipes.some((recipe) => recipe.token === selectedRecipe.token)}>{favoriteRecipes.some((recipe) => recipe.token === selectedRecipe.token) ? "★ Uppáhald" : "☆ Uppáhald"}</button><button type="button" onClick={() => setSelectedRecipe(null)} aria-label="Loka uppskrift" className="rounded-lg border border-border bg-surface-muted px-3 py-2 text-lg">×</button></div></div>
+              <div className="flex items-start justify-between gap-4"><div><p className="text-xs uppercase tracking-wide text-muted">Uppskrift</p><h2 id="recipe-title" className="mt-1 text-2xl font-bold">{selectedRecipe.displayName || selectedRecipe.name}</h2></div><div className="flex flex-wrap justify-end gap-2"><button type="button" onClick={() => void copyRecipe(selectedRecipe)} className="rounded-lg border border-border bg-surface-muted px-3 py-2 text-sm text-secondary hover:text-foreground">{copiedRecipe ? "Afritað" : "Afrita uppskrift"}</button><button type="button" onClick={() => void openRecipe(selectedRecipe)} className="rounded-lg border border-border bg-surface-muted px-3 py-2 text-sm text-secondary hover:text-foreground">Uppfæra upplýsingar</button><button type="button" onClick={() => toggleFavorite(selectedRecipe)} className="rounded-lg border border-border bg-surface-muted px-3 py-2 text-sm text-secondary hover:text-warning" aria-pressed={favoriteRecipes.some((recipe) => recipe.token === selectedRecipe.token)}>{favoriteRecipes.some((recipe) => recipe.token === selectedRecipe.token) ? "★ Uppáhald" : "☆ Uppáhald"}</button><button type="button" onClick={() => setSelectedRecipe(null)} aria-label="Loka uppskrift" className="rounded-lg border border-border bg-surface-muted px-3 py-2 text-lg">×</button></div></div>
               <div className="mt-5 grid gap-6 md:grid-cols-[0.8fr_1.2fr]"><div className="relative aspect-[4/3] overflow-hidden rounded-xl bg-surface-muted">{selectedRecipe.mainImage?.image && <Image src={selectedRecipe.mainImage.image} alt={selectedRecipe.mainImage.alt || selectedRecipe.name} fill sizes="(max-width: 768px) 90vw, 35vw" className="object-cover" />}</div><div className="space-y-5 text-sm"><p className="text-secondary">{selectedRecipe.totalMinutes} mínútur{selectedRecipe.servings ? ` · ${selectedRecipe.servings} skammtar` : ""}</p><label className="block text-sm text-secondary">Fjöldi skammta<input type="number" min="1" max="100" value={selectedServings} onChange={(event) => setSelectedServings(Math.max(1, Math.min(100, Number(event.target.value) || 1)))} className="mt-1 w-full rounded-lg border border-border bg-surface-muted px-3 py-2 text-foreground outline-none focus:border-accent" /></label>{(selectedRecipe.items?.length ?? 0) > 0 && <div className="rounded-lg border border-border-subtle bg-surface-muted p-3"><p className="font-semibold">Áætlaður kostnaður</p><p className="mt-1 text-lg font-bold">{formatPrice(recipeCost(selectedRecipe).total)}</p><p className="text-xs text-secondary">{formatPrice(recipeCost(selectedRecipe).total / selectedServings)} á skammt</p>{recipeCost(selectedRecipe).missingPrice && <p className="mt-2 text-xs text-warning">Verð vantar fyrir eina eða fleiri vörur.</p>}{recipeCost(selectedRecipe).unavailableProduct && <p className="mt-1 text-xs text-warning">Ein eða fleiri vara er tímabundið uppseld.</p>}</div>}{getRecipeIngredientWarning(selectedRecipe) && <p className="rounded-lg border border-danger-border bg-danger-surface p-3 font-medium text-danger">Inniheldur útilokað hráefni: {getRecipeIngredientWarning(selectedRecipe)}</p>}{!selectedRecipe.ingredients?.trim() && <p className="rounded-lg border border-border bg-surface-muted p-3 font-medium text-warning">Innihald uppskriftarinnar er ekki tiltækt og því ekki hægt að staðfesta hráefnin.</p>}{selectedRecipe.ingredients && <div><h3 className="font-semibold">Hráefni</h3><p className="mt-2 whitespace-pre-wrap text-secondary">{selectedRecipe.ingredients}</p></div>}{selectedRecipe.items && selectedRecipe.items.length > 0 && <div><h3 className="font-semibold">Tengdar vörur</h3><div className="mt-2 space-y-2">{selectedRecipe.items.map((item, index) => { const excluded = findExcludedIngredient(recipeItemDetails[item.product.sku ?? ""]?.description, excludedIngredients); return <div key={`${item.product.sku ?? item.product.name ?? "item"}-${index}`} className="flex items-center gap-3 rounded-lg border border-border-subtle bg-surface-muted p-2">{item.product.thumbnail && <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded bg-stone-100"><Image src={item.product.thumbnail} alt={item.product.name ?? "Vara"} fill sizes="40px" className="object-contain p-1" /></div>}<span className="min-w-0 flex-1 text-secondary">{item.product.name ?? "Óþekkt vara"}</span><span className="font-medium tabular-nums text-foreground">{scaledRecipeQuantity(item.quantity, selectedRecipe)}</span>{item.product.temporaryShortage && <span className="text-xs font-medium text-warning">Tímabundið uppselt</span>}{!item.product.sku && <span className="text-xs font-medium text-muted">Vara ekki tengd</span>}{excluded && <span className="text-xs font-medium text-danger">Inniheldur {excluded}</span>}</div>; })}</div></div>}{selectedRecipe.directions && <div><h3 className="font-semibold">Leiðbeiningar</h3><p className="mt-2 whitespace-pre-wrap text-secondary">{selectedRecipe.directions}</p></div>}<button type="button" onClick={() => addRecipeToMealPlan(selectedRecipe)} className="w-full rounded-lg bg-accent px-4 py-2 font-medium text-background hover:bg-accent-foreground">Bæta í vikumatseðil</button></div></div>
             </>}
           </section>
