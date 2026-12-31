@@ -82,6 +82,7 @@ export default function ProductDetailDialog({
 
           <button
             type="button"
+            autoFocus
             onClick={onClose}
             aria-label="Loka vörupplýsingum"
             className="rounded-lg border border-border bg-surface-muted px-3 py-2 text-lg leading-none text-secondary hover:bg-surface-hover hover:text-foreground"
