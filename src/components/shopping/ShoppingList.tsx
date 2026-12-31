@@ -101,6 +101,7 @@ export default function ShoppingList() {
   const [fromDate, setFromDate] = useState("");
   const [toDate, setToDate] = useState("");
   const [shoppingSearch, setShoppingSearch] = useState("");
+  const invalidDateRange = Boolean(fromDate && toDate && fromDate > toDate);
 
   useEffect(() => {
     const timeout = window.setTimeout(() => {
@@ -511,6 +512,7 @@ export default function ShoppingList() {
             {(fromDate || toDate) && <button type="button" onClick={() => { setFromDate(""); setToDate(""); }} className="rounded-lg border border-border px-3 py-2 text-xs text-secondary hover:bg-surface-hover hover:text-foreground">Allt tímabilið</button>}
           </div>
         </div>
+        {invalidDateRange && <p className="mt-3 text-xs font-medium text-danger" role="alert">„Frá“ dagsetning verður að vera á undan eða sama dag og „Til“ dagsetning.</p>}
       </section>
 
       {totalItemCount === 0 ? (
