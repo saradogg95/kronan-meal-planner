@@ -2436,6 +2436,7 @@ without an explicit request.
 - Preparing shared application navigation.
 - Recipe search, category, favorite, cooking-time and ingredient
   filters are preserved in URL parameters.
+- Added API-backed recipe sorting by popularity and cooking time.
 
 ### Roadmap additions
 

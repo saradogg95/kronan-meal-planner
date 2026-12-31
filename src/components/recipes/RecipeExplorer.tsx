@@ -70,6 +70,11 @@ export default function RecipeExplorer() {
   const [showFavorites, setShowFavorites] = useState(() => typeof window !== "undefined" && new URLSearchParams(window.location.search).get("favorites") === "1");
   const [maxRecipeMinutes, setMaxRecipeMinutes] = useState(() => typeof window === "undefined" ? "" : new URLSearchParams(window.location.search).get("maxMinutes") ?? "");
   const [hideExcludedRecipes, setHideExcludedRecipes] = useState(() => typeof window !== "undefined" && new URLSearchParams(window.location.search).get("exclude") === "1");
+  const [recipeOrder, setRecipeOrder] = useState<"default" | "top" | "cooking_time">(() => {
+    if (typeof window === "undefined") return "default";
+    const value = new URLSearchParams(window.location.search).get("orderBy");
+    return value === "top" || value === "cooking_time" ? value : "default";
+  });
   const openedRecipeSlug = useRef<string | null>(null);
   const recipeItemSkus = selectedRecipe?.items?.map((item) => item.product.sku).filter((sku): sku is string => Boolean(sku)) ?? [];
   const { details: recipeItemDetails } = useProductDetails(recipeItemSkus);
@@ -81,6 +86,7 @@ export default function RecipeExplorer() {
     favorites: boolean;
     maxMinutes: string;
     hideExcluded: boolean;
+    orderBy: "default" | "top" | "cooking_time";
     recipe: string | null;
   }> = {}) {
     const nextQuery = overrides.query ?? query;
@@ -89,6 +95,7 @@ export default function RecipeExplorer() {
     const nextFavorites = overrides.favorites ?? showFavorites;
     const nextMaxMinutes = overrides.maxMinutes ?? maxRecipeMinutes;
     const nextHideExcluded = overrides.hideExcluded ?? hideExcludedRecipes;
+    const nextOrder = overrides.orderBy ?? recipeOrder;
     const params = new URLSearchParams();
     if (nextQuery.trim()) params.set("q", nextQuery.trim());
     if (nextCategory) params.set("occasionTag", String(nextCategory.occasionTag));
@@ -96,6 +103,7 @@ export default function RecipeExplorer() {
     if (nextFavorites) params.set("favorites", "1");
     if (nextMaxMinutes) params.set("maxMinutes", nextMaxMinutes);
     if (nextHideExcluded) params.set("exclude", "1");
+    if (nextOrder !== "default") params.set("orderBy", nextOrder);
     const nextRecipe = overrides.recipe === undefined
       ? new URLSearchParams(window.location.search).get("recipe")
       : overrides.recipe;
@@ -191,6 +199,7 @@ export default function RecipeExplorer() {
           page: String(page),
         });
         if (selectedCategory?.occasionTag) params.set("occasionTag", String(selectedCategory.occasionTag));
+        if (recipeOrder !== "default") params.set("orderBy", recipeOrder);
         const response = await fetch(`/api/kronan/recipes?${params}`, { signal: controller.signal, cache: "no-store" });
         if (!response.ok) throw new Error("recipes");
         const data = await response.json();
@@ -205,7 +214,7 @@ export default function RecipeExplorer() {
       }
     }, query ? 400 : 0);
     return () => { window.clearTimeout(timeout); controller.abort(); };
-  }, [page, query, selectedCategory]);
+  }, [page, query, selectedCategory, recipeOrder]);
 
   async function openRecipe(recipe: RecipeCard) {
     updateRecipeUrl({ recipe: recipe.slug });
@@ -352,6 +361,19 @@ export default function RecipeExplorer() {
           <option value="30">30 mínútur</option>
           <option value="60">60 mínútur</option>
           <option value="90">90 mínútur</option>
+        </select>
+      </label>
+      <label className="flex max-w-xs items-center gap-2 text-sm text-secondary">
+        Raða eftir
+        <select value={recipeOrder} onChange={(event) => {
+          const value = event.target.value as "default" | "top" | "cooking_time";
+          setRecipeOrder(value);
+          setPage(1);
+          updateRecipeUrl({ orderBy: value, page: 1 });
+        }} className="flex-1 rounded-lg border border-border bg-surface px-3 py-2 text-foreground">
+          <option value="default">Sjálfgefið</option>
+          <option value="top">Vinsælast</option>
+          <option value="cooking_time">Stystur eldunartími</option>
         </select>
       </label>
       <label className="flex items-center gap-2 text-sm text-secondary">

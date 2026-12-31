@@ -7,14 +7,17 @@ export async function GET(request: NextRequest) {
   const page = Number(request.nextUrl.searchParams.get("page") ?? "1");
   const occasionTag = request.nextUrl.searchParams.get("occasionTag");
   const occasionTagId = occasionTag ? Number(occasionTag) : null;
+  const requestedOrderBy = request.nextUrl.searchParams.get("orderBy") ?? "default";
+  const validOrderBy = ["default", "top", "cooking_time"] as const;
 
-  if (!Number.isInteger(page) || page < 1 || query.length > 100 || (occasionTag && !Number.isInteger(occasionTagId))) {
+  if (!Number.isInteger(page) || page < 1 || query.length > 100 || !validOrderBy.includes(requestedOrderBy as typeof validOrderBy[number]) || (occasionTag && !Number.isInteger(occasionTagId))) {
     return NextResponse.json({ message: "Invalid recipe parameters" }, { status: 400 });
   }
+  const orderBy = requestedOrderBy as typeof validOrderBy[number];
 
   try {
     const client = getKronanClient();
-    if (query || occasionTagId) {
+    if (query || occasionTagId || orderBy !== "default") {
       const { data, error, response } = await client.POST("/api/v1/recipes/search/", {
         body: {
           query,
@@ -23,7 +26,7 @@ export async function GET(request: NextRequest) {
           cuisineTags: [],
           occasionTags: occasionTagId ? [occasionTagId] : [],
           page,
-          orderBy: "default",
+          orderBy,
         },
       });
       if (!response.ok || error || !data) {
