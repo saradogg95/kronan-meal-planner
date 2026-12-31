@@ -499,7 +499,7 @@ and nutritional information.
 - [ ] Gluten-free products.
 - [ ] Lactose-free products.
 - [x] Products on sale.
-- [ ] Low-price products.
+- [x] Low-price products.
 - [ ] Protein content.
 - [ ] Fiber content.
 - [ ] Energy content.

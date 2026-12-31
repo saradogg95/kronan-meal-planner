@@ -36,6 +36,10 @@ const KEYHOLE_TAG: ProductTag = {
   slug: PRODUCT_TAGS.KEYHOLE,
   name: "Skráargatið",
 };
+const LOW_PRICE_TAG: ProductTag = {
+  slug: PRODUCT_TAGS.LOW_PRICE,
+  name: "Ódýrt",
+};
 
 const suggestedSearches = [
   "Kjúklingur",
@@ -213,6 +217,7 @@ export default function ProductExplorer() {
   );
 
   const isKeyhole = selectedTags.some((tag) => tag.slug === PRODUCT_TAGS.KEYHOLE);
+  const isLowPrice = selectedTags.some((tag) => tag.slug === PRODUCT_TAGS.LOW_PRICE);
 
   const { data, loading, error } = useProductSearch(
     query,
@@ -563,6 +568,19 @@ export default function ProductExplorer() {
             }`}
           >
             Skráargatið
+          </button>
+
+          <button
+            type="button"
+            aria-pressed={isLowPrice}
+            onClick={() => handleTagToggle(LOW_PRICE_TAG)}
+            className={`rounded-full border px-4 py-2 text-sm font-medium transition ${
+              isLowPrice
+                ? "border-accent-border bg-accent-surface text-accent-foreground"
+                : "border-border bg-surface text-secondary hover:border-accent-border hover:bg-accent-surface"
+            }`}
+          >
+            Ódýrt
           </button>
         </div>
 
