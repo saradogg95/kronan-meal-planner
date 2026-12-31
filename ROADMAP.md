@@ -498,7 +498,7 @@ and nutritional information.
 - [ ] Vegan products.
 - [ ] Gluten-free products.
 - [ ] Lactose-free products.
-- [ ] Products on sale.
+- [x] Products on sale.
 - [ ] Low-price products.
 - [ ] Protein content.
 - [ ] Fiber content.

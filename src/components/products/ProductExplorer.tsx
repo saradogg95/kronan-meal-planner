@@ -133,6 +133,10 @@ export default function ProductExplorer() {
     if (typeof window === "undefined") return false;
     return new URLSearchParams(window.location.search).get("nutrition") === "available";
   });
+  const [onSaleOnly, setOnSaleOnly] = useState(() => {
+    if (typeof window === "undefined") return false;
+    return new URLSearchParams(window.location.search).get("sale") === "1";
+  });
   const [minPrice, setMinPrice] = useState(() => {
     if (typeof window === "undefined") return "";
     return new URLSearchParams(window.location.search).get("minPrice") ?? "";
@@ -261,6 +265,9 @@ export default function ProductExplorer() {
       && (!selectedBrand || product.brand === selectedBrand)
       && (!ingredientInfoOnly || Boolean(details[product.sku]?.description?.trim()));
   });
+  const saleFilteredProducts = priceAndBrandFilteredProducts.filter((product) =>
+    !onSaleOnly || product.onSale
+  );
 
   const {
     nutrition,
@@ -268,16 +275,17 @@ export default function ProductExplorer() {
     error: nutritionError,
   } = useProductNutrition(
     Array.from(new Set([
-      ...priceAndBrandFilteredProducts.map((product) => product.sku),
+      ...saleFilteredProducts.map((product) => product.sku),
       ...comparisonProducts.map((product) => product.sku),
     ]))
   );
 
-  const filteredProducts = priceAndBrandFilteredProducts.filter((product) =>
+  const filteredProducts = saleFilteredProducts.filter((product) =>
     !nutritionInfoOnly || hasNutritionInformation(nutrition[product.sku])
   );
   const priceHiddenCount = products.length - priceAndBrandFilteredProducts.length;
-  const nutritionInfoMissingCount = priceAndBrandFilteredProducts.length - filteredProducts.length;
+  const saleHiddenCount = priceAndBrandFilteredProducts.length - saleFilteredProducts.length;
+  const nutritionInfoMissingCount = saleFilteredProducts.length - filteredProducts.length;
 
   const visibleProducts = useMemo(() => {
     if (productSort === "relevance") return filteredProducts;
@@ -390,6 +398,7 @@ export default function ProductExplorer() {
       selectedBrand: string;
       ingredientInfoOnly: boolean;
       nutritionInfoOnly: boolean;
+      onSaleOnly: boolean;
       productSort: ProductSort;
     }> = {}
   ) {
@@ -404,12 +413,14 @@ export default function ProductExplorer() {
     const nextBrand = overrides.selectedBrand ?? selectedBrand;
     const nextIngredientInfoOnly = overrides.ingredientInfoOnly ?? ingredientInfoOnly;
     const nextNutritionInfoOnly = overrides.nutritionInfoOnly ?? nutritionInfoOnly;
+    const nextOnSaleOnly = overrides.onSaleOnly ?? onSaleOnly;
     const nextSort = overrides.productSort ?? productSort;
     if (nextMinPrice) params.set("minPrice", nextMinPrice);
     if (nextMaxPrice) params.set("maxPrice", nextMaxPrice);
     if (nextBrand) params.set("brand", nextBrand);
     if (nextIngredientInfoOnly) params.set("ingredients", "available");
     if (nextNutritionInfoOnly) params.set("nutrition", "available");
+    if (nextOnSaleOnly) params.set("sale", "1");
     if (nextSort !== "relevance") params.set("sort", nextSort);
     if (nextPage > 1) params.set("page", String(nextPage));
     const queryString = params.toString();
@@ -432,6 +443,7 @@ export default function ProductExplorer() {
     setSelectedBrand("");
     setIngredientInfoOnly(false);
     setNutritionInfoOnly(false);
+    setOnSaleOnly(false);
     setProductSort("relevance");
     setPage(1);
     updateFilterUrl("", [], null, true, 1, {
@@ -440,6 +452,7 @@ export default function ProductExplorer() {
       selectedBrand: "",
       ingredientInfoOnly: false,
       nutritionInfoOnly: false,
+      onSaleOnly: false,
       productSort: "relevance",
     });
   }
@@ -558,7 +571,7 @@ export default function ProductExplorer() {
           checked={availableOnly}
           onChange={handleAvailabilityChange}
         />
-        {(query || selectedTags.length > 0 || selectedCategorySlug || !availableOnly || ingredientInfoOnly || nutritionInfoOnly) && (
+        {(query || selectedTags.length > 0 || selectedCategorySlug || !availableOnly || ingredientInfoOnly || nutritionInfoOnly || onSaleOnly) && (
           <button
             type="button"
             onClick={clearProductFilters}
@@ -569,7 +582,7 @@ export default function ProductExplorer() {
         )}
       </div>
 
-      {(query.trim() || selectedTags.length > 0 || selectedCategorySlug || !availableOnly || minPrice || maxPrice || selectedBrand || ingredientInfoOnly || nutritionInfoOnly) && (
+      {(query.trim() || selectedTags.length > 0 || selectedCategorySlug || !availableOnly || minPrice || maxPrice || selectedBrand || ingredientInfoOnly || nutritionInfoOnly || onSaleOnly) && (
         <div className="flex flex-wrap items-center gap-2" aria-label="Virkar síur">
           <span className="text-xs font-medium text-muted">Virkar síur:</span>
           {query.trim() && (
@@ -635,6 +648,15 @@ export default function ProductExplorer() {
               updateFilterUrl(query, selectedTags, selectedCategorySlug, availableOnly, 1, { nutritionInfoOnly: false });
             }} className="rounded-full border border-border bg-surface-muted px-3 py-1.5 text-xs text-secondary hover:text-foreground">
               Næringarupplýsingar tiltækar ×
+            </button>
+          )}
+          {onSaleOnly && (
+            <button type="button" onClick={() => {
+              setOnSaleOnly(false);
+              setPage(1);
+              updateFilterUrl(query, selectedTags, selectedCategorySlug, availableOnly, 1, { onSaleOnly: false });
+            }} className="rounded-full border border-danger-border bg-danger-surface px-3 py-1.5 text-xs text-danger">
+              Á tilboði ×
             </button>
           )}
         </div>
@@ -817,6 +839,16 @@ export default function ProductExplorer() {
       </label>
 
       <label className="flex items-center gap-2 rounded-xl border border-border-subtle bg-surface p-4 text-sm text-secondary">
+        <input type="checkbox" checked={onSaleOnly} onChange={(event) => {
+          const checked = event.target.checked;
+          setOnSaleOnly(checked);
+          setPage(1);
+          updateFilterUrl(query, selectedTags, selectedCategorySlug, availableOnly, 1, { onSaleOnly: checked });
+        }} className="h-4 w-4 accent-emerald-500" />
+        Aðeins vörur á tilboði
+      </label>
+
+      <label className="flex items-center gap-2 rounded-xl border border-border-subtle bg-surface p-4 text-sm text-secondary">
         <input type="checkbox" checked={nutritionInfoOnly} onChange={(event) => {
           const checked = event.target.checked;
           setNutritionInfoOnly(checked);
@@ -893,6 +925,10 @@ export default function ProductExplorer() {
 
           {priceHiddenCount > 0 && (
             <p className="text-xs text-muted">{priceHiddenCount} vara falin vegna verðsíu</p>
+          )}
+
+          {onSaleOnly && saleHiddenCount > 0 && (
+            <p className="text-xs text-muted">{saleHiddenCount} vara falin vegna tilboðssíu</p>
           )}
 
           {ingredientInfoOnly && ingredientInfoMissingCount > 0 && (
