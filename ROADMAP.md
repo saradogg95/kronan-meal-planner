@@ -2184,7 +2184,7 @@ or real credentials.
       search queries.
 - [x] Review upstream HTTP 429 propagation.
 - [ ] Review concurrent nutrition request deduplication.
-- [ ] Review nutrition cache eviction strategy.
+- [x] Review nutrition cache eviction strategy.
 - [ ] Evaluate shared product details cache.
 - [ ] Review unsupported nutrition value formats.
 - [ ] Review nutrition energy parsing edge cases.
@@ -2451,6 +2451,7 @@ without an explicit request.
 - Product-tag URLs now display consistent Icelandic tag names.
 - Added a Frystivara quick filter using the verified product tag.
 - Product batch/cache routes now preserve upstream HTTP 429 responses.
+- Nutrition cache eviction now follows least-recently-used order.
 
 ### Roadmap additions
 

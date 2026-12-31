@@ -36,6 +36,10 @@ function getCachedNutrition(
     return undefined;
   }
 
+  // Keep recently used entries at the end so eviction behaves as LRU.
+  nutritionCache.delete(sku);
+  nutritionCache.set(sku, entry);
+
   return entry.nutrition;
 }
 
