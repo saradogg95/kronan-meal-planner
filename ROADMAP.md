@@ -268,9 +268,9 @@ to search for.
 - [x] Add empty-result states.
 - [x] Add pagination.
 - [ ] Improve search result relevance.
-- [ ] Preserve search state when navigating.
+- [x] Preserve search state when navigating.
 - [x] Improve pagination edge cases.
-- [ ] Consider storing filters in URL parameters.
+- [x] Store product filters in URL parameters.
 - [ ] Add clear-search functionality.
 - [ ] Add clear-filters functionality.
 

@@ -125,12 +125,37 @@ export default function ProductExplorer() {
   const [excludedIngredients, setExcludedIngredients] =
     useState<string[]>([]);
   const [ingredientInput, setIngredientInput] = useState("");
-  const [ingredientInfoOnly, setIngredientInfoOnly] = useState(false);
-  const [nutritionInfoOnly, setNutritionInfoOnly] = useState(false);
-  const [minPrice, setMinPrice] = useState("");
-  const [maxPrice, setMaxPrice] = useState("");
-  const [selectedBrand, setSelectedBrand] = useState("");
-  const [productSort, setProductSort] = useState<ProductSort>("relevance");
+  const [ingredientInfoOnly, setIngredientInfoOnly] = useState(() => {
+    if (typeof window === "undefined") return false;
+    return new URLSearchParams(window.location.search).get("ingredients") === "available";
+  });
+  const [nutritionInfoOnly, setNutritionInfoOnly] = useState(() => {
+    if (typeof window === "undefined") return false;
+    return new URLSearchParams(window.location.search).get("nutrition") === "available";
+  });
+  const [minPrice, setMinPrice] = useState(() => {
+    if (typeof window === "undefined") return "";
+    return new URLSearchParams(window.location.search).get("minPrice") ?? "";
+  });
+  const [maxPrice, setMaxPrice] = useState(() => {
+    if (typeof window === "undefined") return "";
+    return new URLSearchParams(window.location.search).get("maxPrice") ?? "";
+  });
+  const [selectedBrand, setSelectedBrand] = useState(() => {
+    if (typeof window === "undefined") return "";
+    return new URLSearchParams(window.location.search).get("brand") ?? "";
+  });
+  const [productSort, setProductSort] = useState<ProductSort>(() => {
+    if (typeof window === "undefined") return "relevance";
+    const value = new URLSearchParams(window.location.search).get("sort");
+    const validValues: ProductSort[] = [
+      "relevance", "name", "price-low", "price-high", "discount-high",
+      "unit-price-low", "protein-high", "fiber-high", "energy-low", "sugar-low",
+    ];
+    return value && validValues.includes(value as ProductSort)
+      ? value as ProductSort
+      : "relevance";
+  });
   const [selectedProduct, setSelectedProduct] =
     useState<import("@/lib/kronan/models").ExplorerProduct | null>(null);
   const [comparisonProducts, setComparisonProducts] =
@@ -358,7 +383,15 @@ export default function ProductExplorer() {
     nextTags: ProductTag[],
     nextCategory: string | null,
     nextAvailableOnly: boolean,
-    nextPage = 1
+    nextPage = 1,
+    overrides: Partial<{
+      minPrice: string;
+      maxPrice: string;
+      selectedBrand: string;
+      ingredientInfoOnly: boolean;
+      nutritionInfoOnly: boolean;
+      productSort: ProductSort;
+    }> = {}
   ) {
     const params = new URLSearchParams();
     if (nextQuery.trim()) params.set("q", nextQuery.trim());
@@ -366,6 +399,18 @@ export default function ProductExplorer() {
     if (nextTags.length > 1) params.set("tags", nextTags.map((tag) => tag.slug).join(","));
     if (nextCategory) params.set("category", nextCategory);
     if (!nextAvailableOnly) params.set("available", "all");
+    const nextMinPrice = overrides.minPrice ?? minPrice;
+    const nextMaxPrice = overrides.maxPrice ?? maxPrice;
+    const nextBrand = overrides.selectedBrand ?? selectedBrand;
+    const nextIngredientInfoOnly = overrides.ingredientInfoOnly ?? ingredientInfoOnly;
+    const nextNutritionInfoOnly = overrides.nutritionInfoOnly ?? nutritionInfoOnly;
+    const nextSort = overrides.productSort ?? productSort;
+    if (nextMinPrice) params.set("minPrice", nextMinPrice);
+    if (nextMaxPrice) params.set("maxPrice", nextMaxPrice);
+    if (nextBrand) params.set("brand", nextBrand);
+    if (nextIngredientInfoOnly) params.set("ingredients", "available");
+    if (nextNutritionInfoOnly) params.set("nutrition", "available");
+    if (nextSort !== "relevance") params.set("sort", nextSort);
     if (nextPage > 1) params.set("page", String(nextPage));
     const queryString = params.toString();
     window.history.replaceState(null, "", queryString ? `/products?${queryString}` : "/products");
@@ -387,8 +432,16 @@ export default function ProductExplorer() {
     setSelectedBrand("");
     setIngredientInfoOnly(false);
     setNutritionInfoOnly(false);
+    setProductSort("relevance");
     setPage(1);
-    updateFilterUrl("", [], null, true);
+    updateFilterUrl("", [], null, true, 1, {
+      minPrice: "",
+      maxPrice: "",
+      selectedBrand: "",
+      ingredientInfoOnly: false,
+      nutritionInfoOnly: false,
+      productSort: "relevance",
+    });
   }
 
   function addExcludedIngredient(value: string) {
@@ -540,17 +593,47 @@ export default function ProductExplorer() {
             </button>
           )}
           {selectedBrand && (
-            <button type="button" onClick={() => setSelectedBrand("")} className="rounded-full border border-border bg-surface-muted px-3 py-1.5 text-xs text-secondary hover:text-foreground">
+            <button type="button" onClick={() => {
+              setSelectedBrand("");
+              setPage(1);
+              updateFilterUrl(query, selectedTags, selectedCategorySlug, availableOnly, 1, { selectedBrand: "" });
+            }} className="rounded-full border border-border bg-surface-muted px-3 py-1.5 text-xs text-secondary hover:text-foreground">
               Vörumerki: {selectedBrand} ×
             </button>
           )}
+          {minPrice && (
+            <button type="button" onClick={() => {
+              setMinPrice("");
+              setPage(1);
+              updateFilterUrl(query, selectedTags, selectedCategorySlug, availableOnly, 1, { minPrice: "" });
+            }} className="rounded-full border border-border bg-surface-muted px-3 py-1.5 text-xs text-secondary hover:text-foreground">
+              Lágmarksverð: {minPrice} kr. ×
+            </button>
+          )}
+          {maxPrice && (
+            <button type="button" onClick={() => {
+              setMaxPrice("");
+              setPage(1);
+              updateFilterUrl(query, selectedTags, selectedCategorySlug, availableOnly, 1, { maxPrice: "" });
+            }} className="rounded-full border border-border bg-surface-muted px-3 py-1.5 text-xs text-secondary hover:text-foreground">
+              Hámarksverð: {maxPrice} kr. ×
+            </button>
+          )}
           {ingredientInfoOnly && (
-            <button type="button" onClick={() => setIngredientInfoOnly(false)} className="rounded-full border border-border bg-surface-muted px-3 py-1.5 text-xs text-secondary hover:text-foreground">
+            <button type="button" onClick={() => {
+              setIngredientInfoOnly(false);
+              setPage(1);
+              updateFilterUrl(query, selectedTags, selectedCategorySlug, availableOnly, 1, { ingredientInfoOnly: false });
+            }} className="rounded-full border border-border bg-surface-muted px-3 py-1.5 text-xs text-secondary hover:text-foreground">
               Innihaldsupplýsingar tiltækar ×
             </button>
           )}
           {nutritionInfoOnly && (
-            <button type="button" onClick={() => setNutritionInfoOnly(false)} className="rounded-full border border-border bg-surface-muted px-3 py-1.5 text-xs text-secondary hover:text-foreground">
+            <button type="button" onClick={() => {
+              setNutritionInfoOnly(false);
+              setPage(1);
+              updateFilterUrl(query, selectedTags, selectedCategorySlug, availableOnly, 1, { nutritionInfoOnly: false });
+            }} className="rounded-full border border-border bg-surface-muted px-3 py-1.5 text-xs text-secondary hover:text-foreground">
               Næringarupplýsingar tiltækar ×
             </button>
           )}
@@ -578,10 +661,20 @@ export default function ProductExplorer() {
         <h3 className="text-sm font-semibold text-foreground">Verðbil</h3>
         <div className="mt-3 grid gap-3 sm:grid-cols-2">
           <label className="text-xs text-secondary">Lágmarksverð
-            <input type="number" min="0" value={minPrice} onChange={(event) => setMinPrice(event.target.value)} placeholder="0 kr." className="mt-1 w-full rounded-lg border border-border bg-surface-muted px-3 py-2 text-sm text-foreground outline-none placeholder:text-muted focus:border-accent" />
+            <input type="number" min="0" value={minPrice} onChange={(event) => {
+              const value = event.target.value;
+              setMinPrice(value);
+              setPage(1);
+              updateFilterUrl(query, selectedTags, selectedCategorySlug, availableOnly, 1, { minPrice: value });
+            }} placeholder="0 kr." className="mt-1 w-full rounded-lg border border-border bg-surface-muted px-3 py-2 text-sm text-foreground outline-none placeholder:text-muted focus:border-accent" />
           </label>
           <label className="text-xs text-secondary">Hámarksverð
-            <input type="number" min="0" value={maxPrice} onChange={(event) => setMaxPrice(event.target.value)} placeholder="Engin takmörk" className="mt-1 w-full rounded-lg border border-border bg-surface-muted px-3 py-2 text-sm text-foreground outline-none placeholder:text-muted focus:border-accent" />
+            <input type="number" min="0" value={maxPrice} onChange={(event) => {
+              const value = event.target.value;
+              setMaxPrice(value);
+              setPage(1);
+              updateFilterUrl(query, selectedTags, selectedCategorySlug, availableOnly, 1, { maxPrice: value });
+            }} placeholder="Engin takmörk" className="mt-1 w-full rounded-lg border border-border bg-surface-muted px-3 py-2 text-sm text-foreground outline-none placeholder:text-muted focus:border-accent" />
           </label>
         </div>
         <p className="mt-2 text-xs text-muted">Síar vörurnar sem birtast á þessari síðu.</p>
@@ -590,7 +683,12 @@ export default function ProductExplorer() {
       {Array.from(new Set(products.map((product) => product.brand).filter((brand): brand is string => Boolean(brand)))).length > 0 && (
         <label className="flex max-w-md items-center gap-2 rounded-xl border border-border-subtle bg-surface p-4 text-sm text-secondary">
           Vörumerki
-          <select value={selectedBrand} onChange={(event) => setSelectedBrand(event.target.value)} className="min-w-0 flex-1 rounded-lg border border-border bg-surface-muted px-3 py-2 text-foreground">
+          <select value={selectedBrand} onChange={(event) => {
+            const value = event.target.value;
+            setSelectedBrand(value);
+            setPage(1);
+            updateFilterUrl(query, selectedTags, selectedCategorySlug, availableOnly, 1, { selectedBrand: value });
+          }} className="min-w-0 flex-1 rounded-lg border border-border bg-surface-muted px-3 py-2 text-foreground">
             <option value="">Öll vörumerki</option>
             {Array.from(new Set(products.map((product) => product.brand).filter((brand): brand is string => Boolean(brand)))).sort((a, b) => a.localeCompare(b, "is")).map((brand) => <option key={brand} value={brand}>{brand}</option>)}
           </select>
@@ -709,12 +807,22 @@ export default function ProductExplorer() {
       </div>
 
       <label className="flex items-center gap-2 rounded-xl border border-border-subtle bg-surface p-4 text-sm text-secondary">
-        <input type="checkbox" checked={ingredientInfoOnly} onChange={(event) => setIngredientInfoOnly(event.target.checked)} className="h-4 w-4 accent-emerald-500" />
+        <input type="checkbox" checked={ingredientInfoOnly} onChange={(event) => {
+          const checked = event.target.checked;
+          setIngredientInfoOnly(checked);
+          setPage(1);
+          updateFilterUrl(query, selectedTags, selectedCategorySlug, availableOnly, 1, { ingredientInfoOnly: checked });
+        }} className="h-4 w-4 accent-emerald-500" />
         Aðeins vörur með innihaldsupplýsingum
       </label>
 
       <label className="flex items-center gap-2 rounded-xl border border-border-subtle bg-surface p-4 text-sm text-secondary">
-        <input type="checkbox" checked={nutritionInfoOnly} onChange={(event) => setNutritionInfoOnly(event.target.checked)} className="h-4 w-4 accent-emerald-500" />
+        <input type="checkbox" checked={nutritionInfoOnly} onChange={(event) => {
+          const checked = event.target.checked;
+          setNutritionInfoOnly(checked);
+          setPage(1);
+          updateFilterUrl(query, selectedTags, selectedCategorySlug, availableOnly, 1, { nutritionInfoOnly: checked });
+        }} className="h-4 w-4 accent-emerald-500" />
         Aðeins vörur með næringarupplýsingum
       </label>
 
@@ -813,7 +921,11 @@ export default function ProductExplorer() {
             Raða eftir
             <select
               value={productSort}
-              onChange={(event) => setProductSort(event.target.value as ProductSort)}
+              onChange={(event) => {
+                const value = event.target.value as ProductSort;
+                setProductSort(value);
+                updateFilterUrl(query, selectedTags, selectedCategorySlug, availableOnly, page, { productSort: value });
+              }}
               className="rounded-lg border border-border bg-surface px-3 py-2 text-sm text-foreground outline-none focus:border-accent"
               aria-label="Raða vörum eftir"
             >
