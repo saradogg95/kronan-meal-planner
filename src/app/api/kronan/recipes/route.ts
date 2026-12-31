@@ -30,6 +30,9 @@ export async function GET(request: NextRequest) {
         },
       });
       if (!response.ok || error || !data) {
+        if (response.status === 429) {
+          return NextResponse.json({ message: "Too many requests" }, { status: 429 });
+        }
         return NextResponse.json({ message: "Unable to load recipes" }, { status: response.ok ? 502 : response.status });
       }
       return NextResponse.json(data, { headers: { "Cache-Control": "no-store" } });
@@ -39,6 +42,9 @@ export async function GET(request: NextRequest) {
       params: { query: { limit: 12, offset: (page - 1) * 12 } },
     });
     if (!response.ok || error || !data) {
+      if (response.status === 429) {
+        return NextResponse.json({ message: "Too many requests" }, { status: 429 });
+      }
       return NextResponse.json({ message: "Unable to load recipes" }, { status: response.ok ? 502 : response.status });
     }
     return NextResponse.json(data, { headers: { "Cache-Control": "no-store" } });

@@ -201,14 +201,19 @@ export default function RecipeExplorer() {
         if (selectedCategory?.occasionTag) params.set("occasionTag", String(selectedCategory.occasionTag));
         if (recipeOrder !== "default") params.set("orderBy", recipeOrder);
         const response = await fetch(`/api/kronan/recipes?${params}`, { signal: controller.signal, cache: "no-store" });
+        if (response.status === 429) throw new Error("rate-limit");
         if (!response.ok) throw new Error("recipes");
         const data = await response.json();
         setRecipes(data.recipes ?? data.results ?? []);
         setPageCount(data.pageCount ?? Math.max(1, Math.ceil((data.count ?? 0) / 12)));
         setHasNextPage(data.hasNextPage ?? Boolean(data.next));
         setError(null);
-      } catch {
-        if (!controller.signal.aborted) setError("Ekki tókst að sækja uppskriftir.");
+      } catch (error) {
+        if (!controller.signal.aborted) {
+          setError(error instanceof Error && error.message === "rate-limit"
+            ? "Of margar beiðnir. Reyndu aftur eftir smástund."
+            : "Ekki tókst að sækja uppskriftir.");
+        }
       } finally {
         if (!controller.signal.aborted) setLoading(false);
       }

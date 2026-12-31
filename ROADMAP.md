@@ -2444,6 +2444,7 @@ without an explicit request.
 - Mobile navigation now exposes expanded state and closes after selection.
 - Shopping-list display preference for hiding purchased items is persistent.
 - Shopping-list date ranges now show validation for reversed dates.
+- Recipe listing now exposes rate-limit responses with a user-friendly message.
 
 ### Roadmap additions
 
