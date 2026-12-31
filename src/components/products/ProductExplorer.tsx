@@ -40,6 +40,20 @@ const LOW_PRICE_TAG: ProductTag = {
   slug: PRODUCT_TAGS.LOW_PRICE,
   name: "Ódýrt",
 };
+const PRODUCT_TAG_LABELS: Record<string, string> = {
+  [PRODUCT_TAGS.KEYHOLE]: "Skráargatið",
+  [PRODUCT_TAGS.LOW_PRICE]: "Ódýrt",
+  [PRODUCT_TAGS.HEALTH_CART]: "Heillakarfan",
+  [PRODUCT_TAGS.ORGANIC]: "Lífrænt",
+  [PRODUCT_TAGS.ICELANDIC]: "Íslenskt",
+  [PRODUCT_TAGS.VEGAN]: "Vegan",
+  [PRODUCT_TAGS.GLUTEN_FREE]: "Glútenlaust",
+  [PRODUCT_TAGS.LACTOSE_FREE]: "Laktósafrítt",
+  [PRODUCT_TAGS.FROZEN]: "Frystivara",
+  [PRODUCT_TAGS.FAIRTRADE]: "Fairtrade",
+  [PRODUCT_TAGS.NEW]: "Nýtt",
+  [PRODUCT_TAGS.SEASONAL]: "Árstíðabundið",
+};
 
 const suggestedSearches = [
   "Kjúklingur",
@@ -118,7 +132,7 @@ export default function ProductExplorer() {
         .filter(Boolean);
       return slugs.map((slug) => slug === PRODUCT_TAGS.KEYHOLE
         ? KEYHOLE_TAG
-        : { slug, name: slug });
+        : { slug, name: PRODUCT_TAG_LABELS[slug] ?? slug });
     });
 
   const [selectedCategorySlug, setSelectedCategorySlug] =

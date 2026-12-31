@@ -2448,6 +2448,7 @@ without an explicit request.
 - Concurrent nutrition requests now share one in-flight batch refresh.
 - Clearing purchased shopping-list items now requires confirmation.
 - Product cards now use a dedicated detail button instead of nested button semantics.
+- Product-tag URLs now display consistent Icelandic tag names.
 
 ### Roadmap additions
 
