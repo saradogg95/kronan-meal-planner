@@ -263,6 +263,26 @@ export default function RecipeExplorer() {
     removeRecipeFromUrl();
   }
 
+  function clearRecipeFilters() {
+    setQuery("");
+    setSelectedCategory(null);
+    setPage(1);
+    setShowFavorites(false);
+    setMaxRecipeMinutes("");
+    setHideExcludedRecipes(false);
+    setRecipeOrder("default");
+    updateRecipeUrl({
+      query: "",
+      category: null,
+      page: 1,
+      favorites: false,
+      maxMinutes: "",
+      hideExcluded: false,
+      orderBy: "default",
+      recipe: null,
+    });
+  }
+
   function addRecipeToMealPlan(recipe: RecipeDetail) {
     const baseServings = recipe.servings && recipe.servings > 0 ? recipe.servings : 1;
     const scale = selectedServings / baseServings;
@@ -380,6 +400,11 @@ export default function RecipeExplorer() {
         <input type="checkbox" checked={hideExcludedRecipes} onChange={(event) => { const checked = event.target.checked; setHideExcludedRecipes(checked); updateRecipeUrl({ hideExcluded: checked }); }} className="h-4 w-4 accent-emerald-500" />
         Fela uppskriftir með útilokuðu hráefni
       </label>
+      {(query.trim() || selectedCategory || showFavorites || maxRecipeMinutes || hideExcludedRecipes || recipeOrder !== "default") && (
+        <button type="button" onClick={clearRecipeFilters} className="text-left text-xs font-medium text-accent-foreground hover:underline">
+          Hreinsa síur
+        </button>
+      )}
       {loading && <p className="text-sm text-secondary">Sæki uppskriftir...</p>}
       {error && <p className="rounded-xl border border-danger-border bg-danger-surface p-4 text-sm text-danger">{error}</p>}
       {!loading && !error && visibleRecipes.length === 0 && <p className="rounded-xl border border-dashed border-border p-6 text-sm text-secondary">{showFavorites ? "Engar vistaðar uppáhaldsuppskriftir fundust." : "Engar uppskriftir fundust."}</p>}

@@ -2437,6 +2437,7 @@ without an explicit request.
 - Recipe search, category, favorite, cooking-time and ingredient
   filters are preserved in URL parameters.
 - Added API-backed recipe sorting by popularity and cooking time.
+- Added a single action to clear all active recipe filters.
 
 ### Roadmap additions
 
