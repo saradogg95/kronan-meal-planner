@@ -2447,6 +2447,7 @@ without an explicit request.
 - Recipe listing now exposes rate-limit responses with a user-friendly message.
 - Concurrent nutrition requests now share one in-flight batch refresh.
 - Clearing purchased shopping-list items now requires confirmation.
+- Product cards now use a dedicated detail button instead of nested button semantics.
 
 ### Roadmap additions
 

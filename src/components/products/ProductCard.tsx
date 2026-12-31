@@ -90,18 +90,8 @@ export default function ProductCard({
   return (
     <article
       className="relative flex h-full cursor-pointer flex-col rounded-2xl border border-border-subtle bg-surface p-4 transition-colors hover:border-border"
-      role={onOpenDetails ? "button" : undefined}
-      tabIndex={onOpenDetails ? 0 : undefined}
+      role="group"
       onClick={onOpenDetails}
-      onKeyDown={(event) => {
-        if (
-          onOpenDetails &&
-          (event.key === "Enter" || event.key === " ")
-        ) {
-          event.preventDefault();
-          onOpenDetails();
-        }
-      }}
     >
       {product.onSale &&
         product.discountPercent > 0 && (
@@ -288,9 +278,16 @@ export default function ProductCard({
       </div>
 
       {onOpenDetails && (
-        <p className="mt-3 text-center text-xs font-medium text-accent-foreground">
+        <button
+          type="button"
+          onClick={(event) => {
+            event.stopPropagation();
+            onOpenDetails();
+          }}
+          className="mt-3 rounded-lg py-1 text-center text-xs font-medium text-accent-foreground hover:bg-accent-surface focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+        >
           Smelltu til að sjá nánar
-        </p>
+        </button>
       )}
     </article>
   );
