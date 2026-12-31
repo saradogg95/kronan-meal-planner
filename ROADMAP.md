@@ -828,7 +828,7 @@ bases and compatible units.
 - [ ] Favorite products.
 - [ ] Remove favorite products.
 - [ ] Browse favorite products.
-- [ ] Search favorite products.
+- [x] Search favorite products.
 - [x] Refresh favorite product availability.
 - [x] Refresh favorite product prices.
 - [ ] Refresh relevant ingredient information.

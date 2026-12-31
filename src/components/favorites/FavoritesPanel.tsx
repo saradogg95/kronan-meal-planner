@@ -25,6 +25,7 @@ const EXCLUDED_INGREDIENTS_KEY = "maltidaplan.excluded-ingredients";
 export default function FavoritesPanel() {
   const [products, setProducts] = useState<ExplorerProduct[]>([]);
   const [recipes, setRecipes] = useState<FavoriteRecipe[]>([]);
+  const [search, setSearch] = useState("");
   const [refreshing, setRefreshing] = useState(false);
   const [refreshMessage, setRefreshMessage] = useState<string | null>(null);
   const [ingredientWarnings, setIngredientWarnings] = useState<Record<string, string>>({});
@@ -123,11 +124,31 @@ export default function FavoritesPanel() {
     }
   }
 
+  const normalizedSearch = search.trim().toLocaleLowerCase("is-IS");
+  const filteredProducts = products.filter((product) => [
+    product.name,
+    product.brand ?? "",
+    product.categoryPath ?? "",
+  ].some((value) => value.toLocaleLowerCase("is-IS").includes(normalizedSearch)));
+  const filteredRecipes = recipes.filter((recipe) => [recipe.name, recipe.displayName].some((value) => value.toLocaleLowerCase("is-IS").includes(normalizedSearch)));
+
   return (
     <main className="mx-auto max-w-7xl space-y-8 px-4 py-8 sm:px-6 lg:px-8">
       <div>
         <h1 className="text-3xl font-bold tracking-tight">Uppáhald</h1>
         <p className="mt-1 text-sm text-secondary">Vörur og uppskriftir sem þú hefur vistað.</p>
+        {(products.length > 0 || recipes.length > 0) && (
+          <label className="mt-4 block max-w-xl text-sm text-secondary">
+            Leita í uppáhaldi
+            <input
+              type="search"
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              placeholder="Leita eftir heiti, vörumerki eða flokki"
+              className="mt-1 w-full rounded-lg border border-border bg-surface px-3 py-2 text-foreground outline-none placeholder:text-muted focus:border-accent"
+            />
+          </label>
+        )}
       </div>
 
       <section aria-labelledby="favorite-products-title" className="space-y-4">
@@ -139,11 +160,11 @@ export default function FavoritesPanel() {
           </div>
         </div>
         {refreshMessage && <p className="text-xs text-secondary" role="status">{refreshMessage}</p>}
-        {products.length === 0 ? (
-          <p className="rounded-xl border border-dashed border-border p-6 text-sm text-secondary">Engar uppáhaldsvörur vistaðar.</p>
+        {filteredProducts.length === 0 ? (
+          <p className="rounded-xl border border-dashed border-border p-6 text-sm text-secondary">{products.length === 0 ? "Engar uppáhaldsvörur vistaðar." : "Engar vörur passa við leitina."}</p>
         ) : (
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-            {products.map((product) => <ProductCard key={product.sku} product={product} ingredientWarning={ingredientWarnings[product.sku]} />)}
+            {filteredProducts.map((product) => <ProductCard key={product.sku} product={product} ingredientWarning={ingredientWarnings[product.sku]} />)}
           </div>
         )}
       </section>
@@ -153,11 +174,11 @@ export default function FavoritesPanel() {
           <h2 id="favorite-recipes-title" className="text-2xl font-bold">Uppáhaldsuppskriftir</h2>
           <Link href="/recipes" className="text-sm text-accent-foreground hover:underline">Skoða uppskriftir</Link>
         </div>
-        {recipes.length === 0 ? (
-          <p className="rounded-xl border border-dashed border-border p-6 text-sm text-secondary">Engar uppáhaldsuppskriftir vistaðar.</p>
+        {filteredRecipes.length === 0 ? (
+          <p className="rounded-xl border border-dashed border-border p-6 text-sm text-secondary">{recipes.length === 0 ? "Engar uppáhaldsuppskriftir vistaðar." : "Engar uppskriftir passa við leitina."}</p>
         ) : (
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-            {recipes.map((recipe) => (
+            {filteredRecipes.map((recipe) => (
               <Link key={recipe.token} href={`/recipes?recipe=${encodeURIComponent(recipe.slug)}`} className="overflow-hidden rounded-2xl border border-border-subtle bg-surface transition hover:border-border">
                 <div className="relative aspect-[4/3] bg-surface-muted">
                   {recipe.mainImage?.image ? <Image src={recipe.mainImage.image} alt={recipe.mainImage.alt || recipe.name} fill sizes="(max-width: 640px) 100vw, (max-width: 1280px) 33vw, 25vw" className="object-cover" /> : <div className="flex h-full items-center justify-center text-sm text-muted">Engin mynd</div>}
