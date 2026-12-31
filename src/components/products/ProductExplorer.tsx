@@ -55,6 +55,7 @@ const PRODUCT_TAG_LABELS: Record<string, string> = {
   [PRODUCT_TAGS.SEASONAL]: "Árstíðabundið",
 };
 const QUICK_PRODUCT_TAGS: ProductTag[] = [
+  { slug: PRODUCT_TAGS.ICELANDIC, name: "Íslenskt" },
   { slug: PRODUCT_TAGS.ORGANIC, name: "Lífrænt" },
   { slug: PRODUCT_TAGS.VEGAN, name: "Vegan" },
   { slug: PRODUCT_TAGS.GLUTEN_FREE, name: "Glútenlaust" },

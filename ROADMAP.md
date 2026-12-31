@@ -493,7 +493,7 @@ and nutritional information.
 - [ ] Skráargatið.
 - [x] Price range.
 - [x] Brand.
-- [ ] Icelandic products.
+- [x] Icelandic products.
 - [x] Organic products.
 - [x] Vegan products.
 - [x] Gluten-free products.
