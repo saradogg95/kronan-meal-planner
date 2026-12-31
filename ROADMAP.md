@@ -2442,6 +2442,7 @@ without an explicit request.
 - Saved shopping lists now preserve purchased-item progress when reopened.
 - Added a responsive, keyboard-accessible mobile navigation menu.
 - Mobile navigation now exposes expanded state and closes after selection.
+- Shopping-list display preference for hiding purchased items is persistent.
 
 ### Roadmap additions
 

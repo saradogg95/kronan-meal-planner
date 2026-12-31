@@ -43,6 +43,7 @@ const BUDGET_STORAGE_KEY = "maltidaplan.shopping-budget";
 const SAVED_LISTS_STORAGE_KEY = "maltidaplan.saved-shopping-lists";
 const EXCLUDED_INGREDIENTS_STORAGE_KEY = "maltidaplan.excluded-ingredients";
 const QUANTITY_OVERRIDES_STORAGE_KEY = "maltidaplan.shopping-quantity-overrides";
+const HIDE_COMPLETED_STORAGE_KEY = "maltidaplan.hide-completed-shopping-items";
 
 function getShoppingItems(value: unknown, fromDate = "", toDate = ""): ShoppingItem[] {
   if (!value || typeof value !== "object") return [];
@@ -127,6 +128,8 @@ export default function ShoppingList() {
           window.localStorage.removeItem(CHECKED_STORAGE_KEY);
         }
       }
+      const savedHideCompleted = window.localStorage.getItem(HIDE_COMPLETED_STORAGE_KEY);
+      if (savedHideCompleted === "true") setHideCompleted(true);
       const savedBudget = window.localStorage.getItem(BUDGET_STORAGE_KEY);
       if (savedBudget) setBudget(savedBudget);
       const savedOverrides = window.localStorage.getItem(QUANTITY_OVERRIDES_STORAGE_KEY);
@@ -166,6 +169,10 @@ export default function ShoppingList() {
   useEffect(() => {
     window.localStorage.setItem(CHECKED_STORAGE_KEY, JSON.stringify(Array.from(checked)));
   }, [checked]);
+
+  useEffect(() => {
+    window.localStorage.setItem(HIDE_COMPLETED_STORAGE_KEY, String(hideCompleted));
+  }, [hideCompleted]);
 
   useEffect(() => {
     if (budget) window.localStorage.setItem(BUDGET_STORAGE_KEY, budget);
