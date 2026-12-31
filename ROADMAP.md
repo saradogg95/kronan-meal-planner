@@ -1111,7 +1111,7 @@ Explain the conflict and allow the user to review it.
       inventory functionality becomes available.
 - [x] Indicate missing product prices.
 - [x] Indicate unavailable ingredients.
-- [ ] Refresh estimated costs on demand.
+- [x] Refresh estimated costs on demand.
 
 ### Recipe organization
 
