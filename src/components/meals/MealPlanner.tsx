@@ -894,7 +894,7 @@ export default function MealPlanner() {
                         </p>
                         {meal.awayFromHome && <p className="mt-1 text-xs font-medium text-warning">Utan heimilis</p>}
                         {meal.intentionallyUnplanned && <p className="mt-1 text-xs font-medium text-secondary">Óskipulagt</p>}
-                        {meal.prepAhead && <p className="mt-1 text-xs font-medium text-accent-foreground">Undirbúa fyrirfram</p>}
+                        {meal.prepAhead && <p className="mt-1 text-xs font-medium text-accent-foreground">Undirbúa fyrirfram · {meal.servings} {meal.servings === 1 ? "skammt" : "skammta"}</p>}
                         {meal.prepAhead && meal.prepDate && <p className="mt-1 text-xs text-secondary">Undirbúningsdagur: {days.find((candidate) => candidate.key === meal.prepDate)?.name ?? meal.prepDate}</p>}
                         {meal.product && (
                           <p className="mt-1 text-xs text-secondary">

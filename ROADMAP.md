@@ -1249,7 +1249,7 @@ Priority: P2 for advanced optimization.
 - [ ] Avoid counting the same prepared ingredients
       multiple times in shopping lists.
 - [ ] Display preparation notes.
-- [ ] Display quantities to prepare.
+- [x] Display quantities to prepare.
 - [ ] Distinguish preparation day from consumption day.
 - [ ] Support configurable meal preparation frequency.
 
