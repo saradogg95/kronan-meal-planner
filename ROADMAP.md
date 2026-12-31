@@ -2180,7 +2180,7 @@ or real credentials.
 - [ ] Handle out-of-range pages after cache refresh.
 - [ ] Review stale search results when revisiting
       previous request keys.
-- [ ] Improve normalization of punctuation-only
+- [x] Improve normalization of punctuation-only
       search queries.
 - [x] Review upstream HTTP 429 propagation.
 - [ ] Review concurrent nutrition request deduplication.
@@ -2452,6 +2452,7 @@ without an explicit request.
 - Added a Frystivara quick filter using the verified product tag.
 - Product batch/cache routes now preserve upstream HTTP 429 responses.
 - Nutrition cache eviction now follows least-recently-used order.
+- Punctuation-only product searches now avoid unnecessary API requests.
 
 ### Roadmap additions
 

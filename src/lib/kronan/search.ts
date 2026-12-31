@@ -15,6 +15,12 @@ export function normalizeSearchText(
     .trim();
 }
 
+export function isMeaningfulSearchQuery(
+  value: string
+): boolean {
+  return normalizeSearchText(value).length >= 2;
+}
+
 export function filterProducts(
   products: Product[],
   query: string

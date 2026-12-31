@@ -24,6 +24,10 @@ import {
   PRODUCT_TAGS,
 } from "@/lib/kronan/tags";
 
+import {
+  isMeaningfulSearchQuery,
+} from "@/lib/kronan/search";
+
 interface SearchState {
   key: string;
   data: ExplorerProductPage | null;
@@ -69,7 +73,7 @@ export function useProductSearch(
     (
       tags.length > 0 ||
       categorySlug !== null ||
-      effectiveQuery.length >= 2
+      isMeaningfulSearchQuery(effectiveQuery)
     );
 
   const [result, setResult] =
