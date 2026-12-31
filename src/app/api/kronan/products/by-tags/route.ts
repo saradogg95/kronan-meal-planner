@@ -4,6 +4,7 @@ import { getKronanClient } from "@/lib/kronan/client";
 import { mapTaggedProduct } from "@/lib/kronan/mappers";
 import type { ExplorerProductPage } from "@/lib/kronan/models";
 import type { Product, ProductTagResult } from "@/lib/kronan/types";
+import { getUpstreamErrorStatus } from "@/lib/kronan/upstream-errors";
 
 const PAGE_SIZE = 24;
 const MAX_TAGS = 2;
@@ -69,7 +70,11 @@ export async function GET(request: NextRequest) {
     };
 
     return NextResponse.json(result, { headers: { "Cache-Control": "no-store" } });
-  } catch {
-    return NextResponse.json({ message: "Unable to load products with combined tag filters" }, { status: 502 });
+  } catch (error) {
+    const status = getUpstreamErrorStatus(error) === 429 ? 429 : 502;
+    return NextResponse.json(
+      { message: status === 429 ? "Too many requests" : "Unable to load products with combined tag filters" },
+      { status }
+    );
   }
 }

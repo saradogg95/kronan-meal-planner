@@ -2182,7 +2182,7 @@ or real credentials.
       previous request keys.
 - [ ] Improve normalization of punctuation-only
       search queries.
-- [ ] Review upstream HTTP 429 propagation.
+- [x] Review upstream HTTP 429 propagation.
 - [ ] Review concurrent nutrition request deduplication.
 - [ ] Review nutrition cache eviction strategy.
 - [ ] Evaluate shared product details cache.
@@ -2450,6 +2450,7 @@ without an explicit request.
 - Product cards now use a dedicated detail button instead of nested button semantics.
 - Product-tag URLs now display consistent Icelandic tag names.
 - Added a Frystivara quick filter using the verified product tag.
+- Product batch/cache routes now preserve upstream HTTP 429 responses.
 
 ### Roadmap additions
 

@@ -4,6 +4,7 @@ import { NextRequest, NextResponse } from "next/server";
 import {
   getProductNutrition,
 } from "@/lib/kronan/nutrition-cache";
+import { getUpstreamErrorStatus } from "@/lib/kronan/upstream-errors";
 
 export async function POST(
   request: NextRequest
@@ -54,10 +55,11 @@ export async function POST(
     });
   } catch (error) {
     console.error("[Product nutrition]", error);
+    const status = getUpstreamErrorStatus(error) === 429 ? 429 : 502;
 
     return NextResponse.json(
-      { message: "Unable to load nutrition" },
-      { status: 502 }
+      { message: status === 429 ? "Too many requests" : "Unable to load nutrition" },
+      { status }
     );
   }
 }

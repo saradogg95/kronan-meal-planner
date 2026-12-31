@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 
 import { getProductDetails } from "@/lib/kronan/product-details-cache";
+import { getUpstreamErrorStatus } from "@/lib/kronan/upstream-errors";
 
 export async function POST(request: NextRequest) {
   let body: unknown;
@@ -42,9 +43,10 @@ export async function POST(request: NextRequest) {
     });
   } catch (error) {
     console.error("[Product details]", error);
+    const status = getUpstreamErrorStatus(error) === 429 ? 429 : 502;
     return NextResponse.json(
-      { message: "Unable to load product details" },
-      { status: 502 }
+      { message: status === 429 ? "Too many requests" : "Unable to load product details" },
+      { status }
     );
   }
 }

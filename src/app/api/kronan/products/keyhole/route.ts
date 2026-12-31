@@ -8,6 +8,7 @@ import {
 import { filterProducts } from "@/lib/kronan/search";
 import { mapTaggedProduct } from "@/lib/kronan/mappers";
 import { PRODUCT_TAGS } from "@/lib/kronan/tags";
+import { getUpstreamErrorStatus } from "@/lib/kronan/upstream-errors";
 
 import {
   isProductAvailable,
@@ -89,12 +90,13 @@ export async function GET(request: NextRequest) {
     });
   } catch (error) {
     console.error("[Keyhole search]", error);
+    const status = getUpstreamErrorStatus(error) === 429 ? 429 : 502;
 
     return NextResponse.json(
       {
         message: "Unable to load Skráargatið products",
       },
-      { status: 502 }
+      { status }
     );
   }
 }
