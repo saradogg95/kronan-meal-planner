@@ -20,6 +20,7 @@ const nutritionCache = new Map<
   string,
   NutritionCacheEntry
 >();
+let pendingNutritionRefresh: Promise<void> | null = null;
 
 function getCachedNutrition(
   sku: string
@@ -89,65 +90,50 @@ export async function getProductNutrition(
   );
 
   if (missingSkus.length > 0) {
-    const client = getKronanClient();
+    if (!pendingNutritionRefresh) {
+      pendingNutritionRefresh = refreshNutritionCache(missingSkus).finally(() => {
+        pendingNutritionRefresh = null;
+      });
+    } else {
+      console.log("[Nutrition cache] WAIT for concurrent refresh");
+    }
 
-    for (
-      let index = 0;
-      index < missingSkus.length;
-      index += 100
-    ) {
-      const batch = missingSkus.slice(
-        index,
-        index + 100
-      );
+    await pendingNutritionRefresh;
 
-      const { data, error, response } =
-        await client.POST(
-          "/api/v1/products/batch/",
-          {
-            body: {
-              skus: batch,
-            },
-          }
-        );
-
-      if (!response.ok || error || !data) {
-        throw new Error(
-          `Krónan nutrition request failed: ${response.status}`
-        );
-      }
-
-      const requestedSkus = new Set(batch);
-
-      for (const product of data.results) {
-        if (!requestedSkus.has(product.sku)) {
-          continue;
-        }
-
-        const nutrition =
-          product.nutrition &&
-          Object.keys(product.nutrition).length > 0
-            ? product.nutrition
-            : null;
-
-        setCachedNutrition(
-          product.sku,
-          nutrition
-        );
-
-        results.set(product.sku, nutrition);
-      }
-
-      for (const sku of data.missingSkus) {
-        if (!requestedSkus.has(sku)) {
-          continue;
-        }
-
-        setCachedNutrition(sku, null);
-        results.set(sku, null);
-      }
+    for (const sku of missingSkus) {
+      const cached = getCachedNutrition(sku);
+      if (cached !== undefined) results.set(sku, cached);
     }
   }
 
   return Object.fromEntries(results);
+}
+
+async function refreshNutritionCache(skus: string[]): Promise<void> {
+  const client = getKronanClient();
+
+  for (let index = 0; index < skus.length; index += 100) {
+    const batch = skus.slice(index, index + 100);
+    const { data, error, response } = await client.POST(
+      "/api/v1/products/batch/",
+      { body: { skus: batch } }
+    );
+
+    if (!response.ok || error || !data) {
+      throw new Error(`Krónan nutrition request failed: ${response.status}`);
+    }
+
+    const requestedSkus = new Set(batch);
+    for (const product of data.results) {
+      if (!requestedSkus.has(product.sku)) continue;
+      const nutrition = product.nutrition && Object.keys(product.nutrition).length > 0
+        ? product.nutrition
+        : null;
+      setCachedNutrition(product.sku, nutrition);
+    }
+
+    for (const sku of data.missingSkus) {
+      if (requestedSkus.has(sku)) setCachedNutrition(sku, null);
+    }
+  }
 }

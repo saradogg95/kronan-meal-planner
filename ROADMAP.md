@@ -2445,6 +2445,7 @@ without an explicit request.
 - Shopping-list display preference for hiding purchased items is persistent.
 - Shopping-list date ranges now show validation for reversed dates.
 - Recipe listing now exposes rate-limit responses with a user-friendly message.
+- Concurrent nutrition requests now share one in-flight batch refresh.
 
 ### Roadmap additions
 
