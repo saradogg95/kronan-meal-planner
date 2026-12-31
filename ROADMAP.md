@@ -1040,7 +1040,7 @@ reuse recipes connected to real grocery products.
 - [ ] Display preparation instructions.
 - [ ] Display cooking time where available.
 - [ ] Display serving sizes.
-- [ ] Identify associated grocery products.
+- [x] Identify associated grocery products.
 - [ ] Handle missing or unavailable products.
 - [ ] Preserve recipe source attribution.
 - [ ] Validate recipes against ingredient exclusions.
