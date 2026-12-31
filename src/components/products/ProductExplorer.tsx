@@ -62,6 +62,7 @@ const QUICK_PRODUCT_TAGS: ProductTag[] = [
   { slug: PRODUCT_TAGS.LACTOSE_FREE, name: "Laktósafrítt" },
   { slug: PRODUCT_TAGS.FROZEN, name: "Frystivara" },
 ];
+const MAX_TAG_FILTERS = 2;
 const EXCLUDED_INGREDIENTS_STORAGE_KEY = "maltidaplan.excluded-ingredients";
 
 type ProductSort =
@@ -362,7 +363,10 @@ export default function ProductExplorer() {
   }
 
   function handleTagToggle(tag: ProductTag) {
-    const nextTags = selectedTags.some((selectedTag) => selectedTag.slug === tag.slug)
+    const isSelected = selectedTags.some((selectedTag) => selectedTag.slug === tag.slug);
+    if (!isSelected && selectedTags.length >= MAX_TAG_FILTERS) return;
+
+    const nextTags = isSelected
       ? selectedTags.filter((selectedTag) => selectedTag.slug !== tag.slug)
       : [...selectedTags, tag];
     setSelectedTags(nextTags);
@@ -558,6 +562,7 @@ export default function ProductExplorer() {
 
           <button
             type="button"
+            disabled={!isKeyhole && selectedTags.length >= MAX_TAG_FILTERS}
             aria-pressed={isKeyhole}
             onClick={() =>
               handleTagToggle(KEYHOLE_TAG)
@@ -565,7 +570,7 @@ export default function ProductExplorer() {
             className={`rounded-full border px-4 py-2 text-sm font-medium transition ${
               isKeyhole
                 ? "border-accent-border bg-accent-surface text-accent-foreground"
-                : "border-border bg-surface text-secondary hover:border-accent-border hover:bg-accent-surface"
+                : "border-border bg-surface text-secondary hover:border-accent-border hover:bg-accent-surface disabled:cursor-not-allowed disabled:opacity-40"
             }`}
           >
             Skráargatið
@@ -573,12 +578,13 @@ export default function ProductExplorer() {
 
           <button
             type="button"
+            disabled={!isLowPrice && selectedTags.length >= MAX_TAG_FILTERS}
             aria-pressed={isLowPrice}
             onClick={() => handleTagToggle(LOW_PRICE_TAG)}
             className={`rounded-full border px-4 py-2 text-sm font-medium transition ${
               isLowPrice
                 ? "border-accent-border bg-accent-surface text-accent-foreground"
-                : "border-border bg-surface text-secondary hover:border-accent-border hover:bg-accent-surface"
+                : "border-border bg-surface text-secondary hover:border-accent-border hover:bg-accent-surface disabled:cursor-not-allowed disabled:opacity-40"
             }`}
           >
             Ódýrt
@@ -590,12 +596,13 @@ export default function ProductExplorer() {
               <button
                 key={tag.slug}
                 type="button"
+                disabled={!selected && selectedTags.length >= MAX_TAG_FILTERS}
                 aria-pressed={selected}
                 onClick={() => handleTagToggle(tag)}
                 className={`rounded-full border px-4 py-2 text-sm font-medium transition ${
                   selected
                     ? "border-accent-border bg-accent-surface text-accent-foreground"
-                    : "border-border bg-surface text-secondary hover:border-accent-border hover:bg-accent-surface"
+                    : "border-border bg-surface text-secondary hover:border-accent-border hover:bg-accent-surface disabled:cursor-not-allowed disabled:opacity-40"
                 }`}
               >
                 {tag.name}
@@ -603,6 +610,10 @@ export default function ProductExplorer() {
             );
           })}
         </div>
+
+        <p className="w-full text-xs text-muted">
+          Hægt er að velja allt að tvær síur í einu.
+        </p>
 
         <Toggle
           label="Aðeins vörur á lager"
