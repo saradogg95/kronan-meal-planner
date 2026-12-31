@@ -405,6 +405,41 @@ export default function RecipeExplorer() {
           Hreinsa síur
         </button>
       )}
+      {(query.trim() || selectedCategory || showFavorites || maxRecipeMinutes || hideExcludedRecipes || recipeOrder !== "default") && (
+        <div className="flex flex-wrap items-center gap-2" aria-label="Virkar uppskriftasíur">
+          <span className="text-xs font-medium text-muted">Virkar síur:</span>
+          {query.trim() && (
+            <button type="button" onClick={() => { setQuery(""); setPage(1); updateRecipeUrl({ query: "", page: 1 }); }} className="rounded-full border border-border bg-surface-muted px-3 py-1.5 text-xs text-secondary hover:text-foreground">
+              Leit: {query.trim()} ×
+            </button>
+          )}
+          {selectedCategory && (
+            <button type="button" onClick={() => { setSelectedCategory(null); setPage(1); updateRecipeUrl({ category: null, page: 1 }); }} className="rounded-full border border-accent-border bg-accent-surface px-3 py-1.5 text-xs text-accent-foreground">
+              {selectedCategory.label} ×
+            </button>
+          )}
+          {showFavorites && (
+            <button type="button" onClick={() => { setShowFavorites(false); setPage(1); updateRecipeUrl({ favorites: false, page: 1 }); }} className="rounded-full border border-warning bg-warning/20 px-3 py-1.5 text-xs text-warning">
+              Uppáhald ×
+            </button>
+          )}
+          {maxRecipeMinutes && (
+            <button type="button" onClick={() => { setMaxRecipeMinutes(""); setPage(1); updateRecipeUrl({ maxMinutes: "", page: 1 }); }} className="rounded-full border border-border bg-surface-muted px-3 py-1.5 text-xs text-secondary hover:text-foreground">
+              Hámarkstími: {maxRecipeMinutes} mínútur ×
+            </button>
+          )}
+          {hideExcludedRecipes && (
+            <button type="button" onClick={() => { setHideExcludedRecipes(false); updateRecipeUrl({ hideExcluded: false }); }} className="rounded-full border border-danger-border bg-danger-surface px-3 py-1.5 text-xs text-danger">
+              Fela útilokuð hráefni ×
+            </button>
+          )}
+          {recipeOrder !== "default" && (
+            <button type="button" onClick={() => { setRecipeOrder("default"); setPage(1); updateRecipeUrl({ orderBy: "default", page: 1 }); }} className="rounded-full border border-border bg-surface-muted px-3 py-1.5 text-xs text-secondary hover:text-foreground">
+              Röðun: {recipeOrder === "top" ? "Vinsælast" : "Stystur eldunartími"} ×
+            </button>
+          )}
+        </div>
+      )}
       {loading && <p className="text-sm text-secondary">Sæki uppskriftir...</p>}
       {error && <p className="rounded-xl border border-danger-border bg-danger-surface p-4 text-sm text-danger">{error}</p>}
       {!loading && !error && visibleRecipes.length === 0 && <p className="rounded-xl border border-dashed border-border p-6 text-sm text-secondary">{showFavorites ? "Engar vistaðar uppáhaldsuppskriftir fundust." : "Engar uppskriftir fundust."}</p>}
