@@ -2434,6 +2434,8 @@ without an explicit request.
   empty-query product search flow.
 - Category browsing and filtering are implemented.
 - Preparing shared application navigation.
+- Recipe search, category, favorite, cooking-time and ingredient
+  filters are preserved in URL parameters.
 
 ### Roadmap additions
 

@@ -35,11 +35,26 @@ const recipeCategories = [
 ];
 const FAVORITES_KEY = "maltidaplan.favorite-recipes";
 
+function removeRecipeFromUrl() {
+  const params = new URLSearchParams(window.location.search);
+  params.delete("recipe");
+  const queryString = params.toString();
+  window.history.replaceState(null, "", queryString ? `/recipes?${queryString}` : "/recipes");
+}
+
 export default function RecipeExplorer() {
   const router = useRouter();
-  const [query, setQuery] = useState("");
-  const [selectedCategory, setSelectedCategory] = useState<typeof recipeCategories[number] | null>(null);
-  const [page, setPage] = useState(1);
+  const [query, setQuery] = useState(() => typeof window === "undefined" ? "" : new URLSearchParams(window.location.search).get("q") ?? "");
+  const [selectedCategory, setSelectedCategory] = useState<typeof recipeCategories[number] | null>(() => {
+    if (typeof window === "undefined") return null;
+    const occasionTag = Number(new URLSearchParams(window.location.search).get("occasionTag"));
+    return recipeCategories.find((category) => category.occasionTag === occasionTag) ?? null;
+  });
+  const [page, setPage] = useState(() => {
+    if (typeof window === "undefined") return 1;
+    const value = Number(new URLSearchParams(window.location.search).get("page"));
+    return Number.isInteger(value) && value > 0 ? value : 1;
+  });
   const [pageCount, setPageCount] = useState(1);
   const [hasNextPage, setHasNextPage] = useState(false);
   const [recipes, setRecipes] = useState<RecipeCard[]>([]);
@@ -52,12 +67,42 @@ export default function RecipeExplorer() {
   const [excludedIngredients, setExcludedIngredients] = useState<string[]>([]);
   const [favoriteRecipes, setFavoriteRecipes] = useState<RecipeCard[]>([]);
   const [favoritesLoaded, setFavoritesLoaded] = useState(false);
-  const [showFavorites, setShowFavorites] = useState(false);
-  const [maxRecipeMinutes, setMaxRecipeMinutes] = useState("");
-  const [hideExcludedRecipes, setHideExcludedRecipes] = useState(false);
+  const [showFavorites, setShowFavorites] = useState(() => typeof window !== "undefined" && new URLSearchParams(window.location.search).get("favorites") === "1");
+  const [maxRecipeMinutes, setMaxRecipeMinutes] = useState(() => typeof window === "undefined" ? "" : new URLSearchParams(window.location.search).get("maxMinutes") ?? "");
+  const [hideExcludedRecipes, setHideExcludedRecipes] = useState(() => typeof window !== "undefined" && new URLSearchParams(window.location.search).get("exclude") === "1");
   const openedRecipeSlug = useRef<string | null>(null);
   const recipeItemSkus = selectedRecipe?.items?.map((item) => item.product.sku).filter((sku): sku is string => Boolean(sku)) ?? [];
   const { details: recipeItemDetails } = useProductDetails(recipeItemSkus);
+
+  function updateRecipeUrl(overrides: Partial<{
+    query: string;
+    category: typeof recipeCategories[number] | null;
+    page: number;
+    favorites: boolean;
+    maxMinutes: string;
+    hideExcluded: boolean;
+    recipe: string | null;
+  }> = {}) {
+    const nextQuery = overrides.query ?? query;
+    const nextCategory = overrides.category === undefined ? selectedCategory : overrides.category;
+    const nextPage = overrides.page ?? page;
+    const nextFavorites = overrides.favorites ?? showFavorites;
+    const nextMaxMinutes = overrides.maxMinutes ?? maxRecipeMinutes;
+    const nextHideExcluded = overrides.hideExcluded ?? hideExcludedRecipes;
+    const params = new URLSearchParams();
+    if (nextQuery.trim()) params.set("q", nextQuery.trim());
+    if (nextCategory) params.set("occasionTag", String(nextCategory.occasionTag));
+    if (nextPage > 1) params.set("page", String(nextPage));
+    if (nextFavorites) params.set("favorites", "1");
+    if (nextMaxMinutes) params.set("maxMinutes", nextMaxMinutes);
+    if (nextHideExcluded) params.set("exclude", "1");
+    const nextRecipe = overrides.recipe === undefined
+      ? new URLSearchParams(window.location.search).get("recipe")
+      : overrides.recipe;
+    if (nextRecipe) params.set("recipe", nextRecipe);
+    const queryString = params.toString();
+    window.history.replaceState(null, "", queryString ? `/recipes?${queryString}` : "/recipes");
+  }
 
   useEffect(() => {
     function loadExclusions() {
@@ -163,6 +208,7 @@ export default function RecipeExplorer() {
   }, [page, query, selectedCategory]);
 
   async function openRecipe(recipe: RecipeCard) {
+    updateRecipeUrl({ recipe: recipe.slug });
     setDetailLoading(true);
     try {
       const response = await fetch(`/api/kronan/recipes/${encodeURIComponent(recipe.slug)}`, { cache: "no-store" });
@@ -194,11 +240,19 @@ export default function RecipeExplorer() {
   useEffect(() => {
     if (!selectedRecipe) return;
     function handleEscape(event: KeyboardEvent) {
-      if (event.key === "Escape") setSelectedRecipe(null);
+      if (event.key === "Escape") {
+        setSelectedRecipe(null);
+        removeRecipeFromUrl();
+      }
     }
     window.addEventListener("keydown", handleEscape);
     return () => window.removeEventListener("keydown", handleEscape);
   }, [selectedRecipe]);
+
+  function closeRecipe() {
+    setSelectedRecipe(null);
+    removeRecipeFromUrl();
+  }
 
   function addRecipeToMealPlan(recipe: RecipeDetail) {
     const baseServings = recipe.servings && recipe.servings > 0 ? recipe.servings : 1;
@@ -284,16 +338,16 @@ export default function RecipeExplorer() {
         </h2>
         <p className="mt-1 text-sm text-secondary">Finndu uppskriftir úr Krónan API-inu.</p>
       </div>
-      <input type="search" value={query} onChange={(event) => { setQuery(event.target.value); setPage(1); }} placeholder="Leita að uppskrift, hráefni eða rétti..." aria-label="Leita að uppskriftum" className="w-full rounded-xl border border-border bg-surface px-4 py-3 text-sm text-foreground outline-none placeholder:text-muted focus:border-accent focus:ring-2 focus:ring-accent/20" />
+      <input type="search" value={query} onChange={(event) => { const value = event.target.value; setQuery(value); setPage(1); updateRecipeUrl({ query: value, page: 1 }); }} placeholder="Leita að uppskrift, hráefni eða rétti..." aria-label="Leita að uppskriftum" className="w-full rounded-xl border border-border bg-surface px-4 py-3 text-sm text-foreground outline-none placeholder:text-muted focus:border-accent focus:ring-2 focus:ring-accent/20" />
 
       <div className="flex flex-wrap gap-2" aria-label="Uppskriftarflokkar">
-        <button type="button" onClick={() => { setShowFavorites(false); setSelectedCategory(null); setPage(1); }} className={`rounded-full border px-4 py-2 text-sm font-medium ${!selectedCategory && !showFavorites ? "border-foreground bg-foreground text-background" : "border-border bg-surface text-secondary hover:bg-surface-hover"}`}>Allar</button>
-        {recipeCategories.map((category) => <button key={category.label} type="button" onClick={() => { setSelectedCategory(category); setQuery(""); setPage(1); }} className={`rounded-full border px-4 py-2 text-sm font-medium ${selectedCategory?.label === category.label ? "border-accent-border bg-accent-surface text-accent-foreground" : "border-border bg-surface text-secondary hover:bg-surface-hover"}`}>{category.label}</button>)}
-        <button type="button" onClick={() => { setShowFavorites(true); setSelectedCategory(null); setQuery(""); setPage(1); }} className={`rounded-full border px-4 py-2 text-sm font-medium ${showFavorites ? "border-warning bg-warning text-background" : "border-border bg-surface text-secondary hover:bg-surface-hover"}`}>Uppáhald ({favoriteRecipes.length})</button>
+        <button type="button" onClick={() => { setShowFavorites(false); setSelectedCategory(null); setQuery(""); setPage(1); updateRecipeUrl({ favorites: false, category: null, query: "", page: 1 }); }} className={`rounded-full border px-4 py-2 text-sm font-medium ${!selectedCategory && !showFavorites ? "border-foreground bg-foreground text-background" : "border-border bg-surface text-secondary hover:bg-surface-hover"}`}>Allar</button>
+        {recipeCategories.map((category) => <button key={category.label} type="button" onClick={() => { setSelectedCategory(category); setShowFavorites(false); setQuery(""); setPage(1); updateRecipeUrl({ category, favorites: false, query: "", page: 1 }); }} className={`rounded-full border px-4 py-2 text-sm font-medium ${selectedCategory?.label === category.label ? "border-accent-border bg-accent-surface text-accent-foreground" : "border-border bg-surface text-secondary hover:bg-surface-hover"}`}>{category.label}</button>)}
+        <button type="button" onClick={() => { setShowFavorites(true); setSelectedCategory(null); setQuery(""); setPage(1); updateRecipeUrl({ favorites: true, category: null, query: "", page: 1 }); }} className={`rounded-full border px-4 py-2 text-sm font-medium ${showFavorites ? "border-warning bg-warning text-background" : "border-border bg-surface text-secondary hover:bg-surface-hover"}`}>Uppáhald ({favoriteRecipes.length})</button>
       </div>
       <label className="flex max-w-xs items-center gap-2 text-sm text-secondary">
         Hámarkstími
-        <select value={maxRecipeMinutes} onChange={(event) => setMaxRecipeMinutes(event.target.value)} className="flex-1 rounded-lg border border-border bg-surface px-3 py-2 text-foreground">
+        <select value={maxRecipeMinutes} onChange={(event) => { const value = event.target.value; setMaxRecipeMinutes(value); setPage(1); updateRecipeUrl({ maxMinutes: value, page: 1 }); }} className="flex-1 rounded-lg border border-border bg-surface px-3 py-2 text-foreground">
           <option value="">Allir tímar</option>
           <option value="30">30 mínútur</option>
           <option value="60">60 mínútur</option>
@@ -301,7 +355,7 @@ export default function RecipeExplorer() {
         </select>
       </label>
       <label className="flex items-center gap-2 text-sm text-secondary">
-        <input type="checkbox" checked={hideExcludedRecipes} onChange={(event) => setHideExcludedRecipes(event.target.checked)} className="h-4 w-4 accent-emerald-500" />
+        <input type="checkbox" checked={hideExcludedRecipes} onChange={(event) => { const checked = event.target.checked; setHideExcludedRecipes(checked); updateRecipeUrl({ hideExcluded: checked }); }} className="h-4 w-4 accent-emerald-500" />
         Fela uppskriftir með útilokuðu hráefni
       </label>
       {loading && <p className="text-sm text-secondary">Sæki uppskriftir...</p>}
@@ -323,7 +377,7 @@ export default function RecipeExplorer() {
           <button
             type="button"
             disabled={page <= 1}
-            onClick={() => setPage((current) => Math.max(1, current - 1))}
+            onClick={() => { const nextPage = Math.max(1, page - 1); setPage(nextPage); updateRecipeUrl({ page: nextPage }); }}
             className="rounded-lg border border-border bg-surface px-4 py-2 text-sm font-medium hover:bg-surface-hover disabled:opacity-40"
           >
             Fyrri
@@ -334,7 +388,7 @@ export default function RecipeExplorer() {
           <button
             type="button"
             disabled={!hasNextPage}
-            onClick={() => setPage((current) => current + 1)}
+            onClick={() => { const nextPage = page + 1; setPage(nextPage); updateRecipeUrl({ page: nextPage }); }}
             className="rounded-lg border border-border bg-surface px-4 py-2 text-sm font-medium hover:bg-surface-hover disabled:opacity-40"
           >
             Næsta
@@ -342,7 +396,7 @@ export default function RecipeExplorer() {
         </div>
       )}
       {(selectedRecipe || detailLoading) && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 p-0 sm:items-center sm:p-6" onMouseDown={(event) => { if (event.target === event.currentTarget) setSelectedRecipe(null); }}>
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 p-0 sm:items-center sm:p-6" onMouseDown={(event) => { if (event.target === event.currentTarget) closeRecipe(); }}>
           <section role="dialog" aria-modal="true" aria-labelledby="recipe-title" className="max-h-[95vh] w-full max-w-3xl overflow-y-auto rounded-t-2xl border border-border bg-surface p-5 sm:rounded-2xl sm:p-7">
             {detailLoading && !selectedRecipe ? <p className="text-secondary">Sæki uppskrift...</p> : selectedRecipe && <>
               <div className="flex items-start justify-between gap-4"><div><p className="text-xs uppercase tracking-wide text-muted">Uppskrift</p><h2 id="recipe-title" className="mt-1 text-2xl font-bold">{selectedRecipe.displayName || selectedRecipe.name}</h2></div><div className="flex flex-wrap justify-end gap-2"><button type="button" onClick={() => void copyRecipe(selectedRecipe)} className="rounded-lg border border-border bg-surface-muted px-3 py-2 text-sm text-secondary hover:text-foreground">{copiedRecipe ? "Afritað" : "Afrita uppskrift"}</button><button type="button" onClick={() => void openRecipe(selectedRecipe)} className="rounded-lg border border-border bg-surface-muted px-3 py-2 text-sm text-secondary hover:text-foreground">Uppfæra upplýsingar</button><button type="button" onClick={() => toggleFavorite(selectedRecipe)} className="rounded-lg border border-border bg-surface-muted px-3 py-2 text-sm text-secondary hover:text-warning" aria-pressed={favoriteRecipes.some((recipe) => recipe.token === selectedRecipe.token)}>{favoriteRecipes.some((recipe) => recipe.token === selectedRecipe.token) ? "★ Uppáhald" : "☆ Uppáhald"}</button><button type="button" autoFocus onClick={() => setSelectedRecipe(null)} aria-label="Loka uppskrift" className="rounded-lg border border-border bg-surface-muted px-3 py-2 text-lg">×</button></div></div>
