@@ -1560,7 +1560,7 @@ Priority: P1
       list alternatives.
 - [ ] Warn when saved products contain excluded
       ingredients.
-- [ ] Warn when saved recipes contain excluded
+- [x] Warn when saved recipes contain excluded
       ingredients.
 - [ ] Recheck ingredient information when relevant
       product data is refreshed.

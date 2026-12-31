@@ -15,6 +15,7 @@ interface FavoriteRecipe {
   slug: string;
   totalMinutes: number;
   servings?: number;
+  ingredients?: string;
   mainImage: { image: string; alt?: string } | null;
 }
 
@@ -26,6 +27,7 @@ export default function FavoritesPanel() {
   const [products, setProducts] = useState<ExplorerProduct[]>([]);
   const [recipes, setRecipes] = useState<FavoriteRecipe[]>([]);
   const [search, setSearch] = useState("");
+  const [excludedIngredients, setExcludedIngredients] = useState<string[]>([]);
   const [refreshing, setRefreshing] = useState(false);
   const [refreshMessage, setRefreshMessage] = useState<string | null>(null);
   const [ingredientWarnings, setIngredientWarnings] = useState<Record<string, string>>({});
@@ -42,15 +44,22 @@ export default function FavoritesPanel() {
       } catch {
         setRecipes([]);
       }
+      try {
+        setExcludedIngredients(JSON.parse(window.localStorage.getItem(EXCLUDED_INGREDIENTS_KEY) ?? "[]") as string[]);
+      } catch {
+        setExcludedIngredients([]);
+      }
     }
 
     const timeout = window.setTimeout(loadFavorites, 0);
     window.addEventListener("maltidaplan:favorite-products-changed", loadFavorites);
     window.addEventListener("maltidaplan:favorite-recipes-changed", loadFavorites);
+    window.addEventListener("maltidaplan:ingredient-preferences-changed", loadFavorites);
     return () => {
       window.clearTimeout(timeout);
       window.removeEventListener("maltidaplan:favorite-products-changed", loadFavorites);
       window.removeEventListener("maltidaplan:favorite-recipes-changed", loadFavorites);
+    window.removeEventListener("maltidaplan:ingredient-preferences-changed", loadFavorites);
     };
   }, []);
 
@@ -186,6 +195,7 @@ export default function FavoritesPanel() {
                 <div className="p-4">
                   <h3 className="font-semibold">{recipe.displayName || recipe.name}</h3>
                   <p className="mt-2 text-xs text-secondary">{recipe.totalMinutes} mínútur{recipe.servings ? ` · ${recipe.servings} skammtar` : ""}</p>
+                  {findExcludedIngredient(recipe.ingredients, excludedIngredients) && <p className="mt-2 text-xs font-medium text-danger">Inniheldur útilokað hráefni: {findExcludedIngredient(recipe.ingredients, excludedIngredients)}</p>}
                 </div>
               </Link>
             ))}
