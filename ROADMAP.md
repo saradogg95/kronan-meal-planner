@@ -2449,6 +2449,7 @@ without an explicit request.
 - Clearing purchased shopping-list items now requires confirmation.
 - Product cards now use a dedicated detail button instead of nested button semantics.
 - Product-tag URLs now display consistent Icelandic tag names.
+- Added a Frystivara quick filter using the verified product tag.
 
 ### Roadmap additions
 

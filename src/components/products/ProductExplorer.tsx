@@ -60,6 +60,7 @@ const QUICK_PRODUCT_TAGS: ProductTag[] = [
   { slug: PRODUCT_TAGS.VEGAN, name: "Vegan" },
   { slug: PRODUCT_TAGS.GLUTEN_FREE, name: "Glútenlaust" },
   { slug: PRODUCT_TAGS.LACTOSE_FREE, name: "Laktósafrítt" },
+  { slug: PRODUCT_TAGS.FROZEN, name: "Frystivara" },
 ];
 const QUICK_PRODUCT_TAG_SLUGS = new Set(QUICK_PRODUCT_TAGS.map((tag) => tag.slug));
 
