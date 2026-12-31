@@ -1130,8 +1130,8 @@ Explain the conflict and allow the user to review it.
 
 ### Serving adjustments
 
-- [ ] Scale recipes to different serving counts.
-- [ ] Scale ingredient quantities.
+- [x] Scale recipes to different serving counts.
+- [x] Scale ingredient quantities.
 - [ ] Preserve compatible units.
 - [ ] Recalculate nutritional totals.
 - [ ] Recalculate estimated costs.
