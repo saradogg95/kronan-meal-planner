@@ -1,36 +1,71 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Máltíðaplan
 
-## Getting Started
+Máltíðaplan is an unofficial Icelandic meal-planning application that uses
+Krónan's public API to discover products and recipes, plan meals, estimate
+costs and build shopping lists. It is not affiliated with or endorsed by
+Krónan.
 
-First, run the development server:
+## Requirements
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+- Node.js compatible with the versions in `package.json`
+- npm
+- A Krónan API access token
+
+## Configuration
+
+Create `.env.local` in the project root:
+
+```env
+KRONAN_API_URL=https://api.kronan.is
+KRONAN_ACCESS_TOKEN=your-token
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+The token is used only by server-side route handlers. Do not prefix it with
+`NEXT_PUBLIC_`, commit it, or paste it into client-side code.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Development
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+npm install
+npm run dev
+```
 
-## Learn More
+Open [http://localhost:3000](http://localhost:3000).
 
-To learn more about Next.js, take a look at the following resources:
+## Quality checks
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+```bash
+npm run lint
+npx tsc --noEmit
+npm run test
+npm run build
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+The unit tests are independent of the live Krónan API and do not require real
+credentials.
 
-## Deploy on Vercel
+## Main features
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+- Icelandic dark-mode product explorer with category browsing, search,
+  Skráargatið, availability, price, brand and nutrition filters.
+- Ingredient exclusion filters with Icelandic/English aliases and E-numbers.
+- Product details, nutrition, favorites, comparison and local cart support.
+- Krónan recipe browsing, occasion filters, favorites, sorting, serving scaling
+  and ingredient-conflict warnings.
+- Weekly meal planning with servings, preparation planning, leftovers and
+  nutrition/cost summaries.
+- Shopping-list generation, aggregation, manual items, budgets, saved lists,
+  progress tracking and Krónan-cart synchronization.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Important limitations
+
+- Krónan does not expose a separate unfiltered product catalogue endpoint;
+  category browsing is used instead of treating an empty search as all products.
+- Product availability and prices can be stale because caches are process-local.
+- Nutrition measurement basis is not guaranteed by the API.
+- Ingredient declarations may be missing or incomplete.
+- User-created data is stored locally in the browser; there is no account or
+  multi-device synchronization layer.
+
+See [AGENTS.md](./AGENTS.md) for development conventions and
+[ROADMAP.md](./ROADMAP.md) for planned work and known limitations.

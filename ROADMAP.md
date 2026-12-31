@@ -173,8 +173,8 @@ foundation for the application.
 - [x] Configure import aliases.
 - [ ] Verify Git repository configuration.
 - [ ] Verify environment variable documentation.
-- [ ] Verify production build.
-- [ ] Maintain project README.
+- [x] Verify production build.
+- [x] Maintain project README.
 - [ ] Maintain AGENTS.md.
 - [ ] Maintain ROADMAP.md.
 
@@ -218,11 +218,11 @@ foundation for the application.
 
 - [x] Introduce nutrition unit tests.
 - [x] Introduce availability unit tests.
-- [ ] Verify Vitest installation.
-- [ ] Verify all existing unit tests pass.
-- [ ] Verify TypeScript checks pass.
-- [ ] Verify ESLint passes.
-- [ ] Verify production build succeeds.
+- [x] Verify Vitest installation.
+- [x] Verify all existing unit tests pass.
+- [x] Verify TypeScript checks pass.
+- [x] Verify ESLint passes.
+- [x] Verify production build succeeds.
 
 ### Completion criteria
 
