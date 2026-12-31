@@ -1084,10 +1084,10 @@ reuse recipes connected to real grocery products.
 
 ### Recipe ingredient validation
 
-- [ ] Validate selected products against exclusions.
+- [x] Validate selected products against exclusions.
 - [ ] Validate custom ingredients.
 - [ ] Validate compound ingredients.
-- [ ] Identify excluded ingredients within products.
+- [x] Identify excluded ingredients within products.
 - [ ] Warn about strict ingredient conflicts.
 - [ ] Warn about flexible preference conflicts.
 - [ ] Identify unknown ingredient information.
