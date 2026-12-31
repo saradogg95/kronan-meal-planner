@@ -1104,13 +1104,13 @@ Explain the conflict and allow the user to review it.
 
 ### Recipe costs
 
-- [ ] Calculate estimated total ingredient cost.
-- [ ] Calculate estimated cost per serving.
+- [x] Calculate estimated total ingredient cost.
+- [x] Calculate estimated cost per serving.
 - [ ] Calculate estimated purchase cost.
 - [ ] Identify ingredients already owned when
       inventory functionality becomes available.
-- [ ] Indicate missing product prices.
-- [ ] Indicate unavailable ingredients.
+- [x] Indicate missing product prices.
+- [x] Indicate unavailable ingredients.
 - [ ] Refresh estimated costs on demand.
 
 ### Recipe organization
