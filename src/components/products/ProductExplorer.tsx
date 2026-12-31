@@ -125,6 +125,7 @@ export default function ProductExplorer() {
   const [excludedIngredients, setExcludedIngredients] =
     useState<string[]>([]);
   const [ingredientInput, setIngredientInput] = useState("");
+  const [ingredientInfoOnly, setIngredientInfoOnly] = useState(false);
   const [minPrice, setMinPrice] = useState("");
   const [maxPrice, setMaxPrice] = useState("");
   const [selectedBrand, setSelectedBrand] = useState("");
@@ -205,7 +206,7 @@ export default function ProductExplorer() {
     loading: detailsLoading,
     error: detailsError,
   } = useProductDetails(
-    excludedIngredients.length > 0
+    excludedIngredients.length > 0 || ingredientInfoOnly
       ? availableProducts.map((product) => product.sku)
       : []
   );
@@ -223,6 +224,7 @@ export default function ProductExplorer() {
 
   const ingredientHiddenCount =
     availableProducts.length - products.length;
+  const ingredientInfoMissingCount = products.filter((product) => !details[product.sku]?.description?.trim()).length;
 
   const filteredProducts = products.filter((product) => {
     const price = product.onSale ? product.discountedPrice : product.price;
@@ -230,7 +232,8 @@ export default function ProductExplorer() {
     const max = maxPrice ? Number(maxPrice) : null;
     return (min === null || price >= min)
       && (max === null || price <= max)
-      && (!selectedBrand || product.brand === selectedBrand);
+      && (!selectedBrand || product.brand === selectedBrand)
+      && (!ingredientInfoOnly || Boolean(details[product.sku]?.description?.trim()));
   });
   const priceHiddenCount = products.length - filteredProducts.length;
 
@@ -680,12 +683,17 @@ export default function ProductExplorer() {
             ))}
         </div>
 
-        {detailsError && excludedIngredients.length > 0 && (
+        {detailsError && (excludedIngredients.length > 0 || ingredientInfoOnly) && (
           <p className="mt-3 text-xs text-warning">
             Ekki tókst að sækja innihaldsupplýsingar fyrir allar vörur.
           </p>
         )}
       </div>
+
+      <label className="flex items-center gap-2 rounded-xl border border-border-subtle bg-surface p-4 text-sm text-secondary">
+        <input type="checkbox" checked={ingredientInfoOnly} onChange={(event) => setIngredientInfoOnly(event.target.checked)} className="h-4 w-4 accent-emerald-500" />
+        Aðeins vörur með innihaldsupplýsingum
+      </label>
 
       {isKeyhole && (
         <div className="rounded-xl border border-accent-border bg-accent-surface p-4">
@@ -754,6 +762,10 @@ export default function ProductExplorer() {
 
           {priceHiddenCount > 0 && (
             <p className="text-xs text-muted">{priceHiddenCount} vara falin vegna verðsíu</p>
+          )}
+
+          {ingredientInfoOnly && ingredientInfoMissingCount > 0 && (
+            <p className="text-xs text-muted">{ingredientInfoMissingCount} vara falin vegna skorts á innihaldsupplýsingum</p>
           )}
 
           {detailsLoading && excludedIngredients.length > 0 && (

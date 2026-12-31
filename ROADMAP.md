@@ -508,7 +508,7 @@ and nutritional information.
 - [ ] Sugar content.
 - [ ] Salt content.
 - [ ] Ingredient exclusions.
-- [ ] Ingredient information availability.
+- [x] Ingredient information availability.
 - [ ] Nutrition information availability.
 
 ### Ingredient exclusion filters
