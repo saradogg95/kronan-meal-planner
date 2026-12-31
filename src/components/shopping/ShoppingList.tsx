@@ -251,6 +251,7 @@ export default function ShoppingList() {
   }, 0);
 
   function clearCompleted() {
+    if (!window.confirm("Viltu fjarlægja allar vörur sem hafa verið merktar sem keyptar?")) return;
     setItems((current) => current.filter((item) => !checked.has(item.product.sku)));
     setManualItems((current) => current.filter((item) => !checked.has(`manual:${item.id}`)));
     setChecked(new Set());

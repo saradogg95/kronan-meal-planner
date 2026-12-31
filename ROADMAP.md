@@ -2446,6 +2446,7 @@ without an explicit request.
 - Shopping-list date ranges now show validation for reversed dates.
 - Recipe listing now exposes rate-limit responses with a user-friendly message.
 - Concurrent nutrition requests now share one in-flight batch refresh.
+- Clearing purchased shopping-list items now requires confirmation.
 
 ### Roadmap additions
 
