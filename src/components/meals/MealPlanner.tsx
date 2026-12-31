@@ -4,7 +4,6 @@ import { useEffect, useMemo, useState } from "react";
 
 import type { ExplorerProduct } from "@/lib/kronan/models";
 import { findExcludedIngredient } from "@/lib/kronan/ingredient-filter";
-import MealNutritionSummary from "./MealNutritionSummary";
 import MealCostSummary from "./MealCostSummary";
 
 type MealType = "Morgunmatur" | "Hádegismatur" | "Kvöldmatur" | "Millimál";
@@ -268,14 +267,6 @@ export default function MealPlanner() {
       };
     });
   }, [plans, weekStart]);
-
-  const nutritionDays = useMemo(() => days.map((day) => ({
-    name: day.name,
-    products: day.plan.meals.flatMap((meal) => [
-      ...(meal.product ? [{ sku: meal.product.sku, name: meal.product.name }] : []),
-      ...(meal.recipeItems ?? []).map((item) => ({ sku: item.product.sku, name: item.product.name })),
-    ]).filter((product, index, all) => all.findIndex((candidate) => candidate.sku === product.sku) === index),
-  })), [days]);
 
   useEffect(() => {
     const saved = window.localStorage.getItem("maltidaplan.excluded-ingredients");
@@ -809,27 +800,6 @@ export default function MealPlanner() {
             className="mt-1 w-full rounded-lg border border-border bg-surface-muted px-3 py-2 text-foreground outline-none placeholder:text-muted focus:border-accent"
           />
         </label>
-        <label className="mt-3 flex items-center gap-2 text-sm text-secondary">
-          <input type="checkbox" checked={awayFromHome} onChange={(event) => setAwayFromHome(event.target.checked)} className="h-4 w-4 accent-emerald-500" />
-          Borðað utan heimilis
-        </label>
-        <label className="mt-3 flex items-center gap-2 text-sm text-secondary">
-          <input type="checkbox" checked={intentionallyUnplanned} onChange={(event) => setIntentionallyUnplanned(event.target.checked)} className="h-4 w-4 accent-emerald-500" />
-          Vísvitandi óskipulagt
-        </label>
-        <label className="mt-3 flex items-center gap-2 text-sm text-secondary">
-          <input type="checkbox" checked={prepAhead} onChange={(event) => setPrepAhead(event.target.checked)} className="h-4 w-4 accent-emerald-500" />
-          Hentar til undirbúnings fyrirfram
-        </label>
-        {prepAhead && (
-          <label className="mt-3 block text-sm text-secondary">
-            Undirbúningsdagur
-            <select value={prepDate} onChange={(event) => setPrepDate(event.target.value)} className="mt-1 w-full rounded-lg border border-border bg-surface-muted px-3 py-2 text-foreground">
-              <option value="">Velja dag síðar</option>
-              {days.map((day) => <option key={day.key} value={day.key}>{day.name} · {formatDate(day.date)}</option>)}
-            </select>
-          </label>
-        )}
       </form>
 
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
@@ -1015,7 +985,6 @@ export default function MealPlanner() {
         </section>
       )}
 
-      <MealNutritionSummary days={nutritionDays} />
       <MealCostSummary days={days.map((day) => ({ name: day.name, meals: day.plan.meals }))} />
     </section>
   );

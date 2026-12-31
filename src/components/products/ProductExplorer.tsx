@@ -62,15 +62,6 @@ const QUICK_PRODUCT_TAGS: ProductTag[] = [
   { slug: PRODUCT_TAGS.LACTOSE_FREE, name: "Laktósafrítt" },
   { slug: PRODUCT_TAGS.FROZEN, name: "Frystivara" },
 ];
-const QUICK_PRODUCT_TAG_SLUGS = new Set(QUICK_PRODUCT_TAGS.map((tag) => tag.slug));
-
-const suggestedSearches = [
-  "Kjúklingur",
-  "Hafrar",
-  "Skyr",
-  "Brokkolí",
-  "Kínóa",
-];
 const EXCLUDED_INGREDIENTS_STORAGE_KEY = "maltidaplan.excluded-ingredients";
 
 type ProductSort =
@@ -194,7 +185,6 @@ export default function ProductExplorer() {
   const { details: comparisonDetails, loading: comparisonDetailsLoading } = useProductDetails(
     comparisonProducts.map((product) => product.sku)
   );
-  const [availableTags, setAvailableTags] = useState<ProductTag[]>([]);
 
   useEffect(() => {
     const timeout = window.setTimeout(() => {
@@ -207,18 +197,6 @@ export default function ProductExplorer() {
       }
     }, 0);
     return () => window.clearTimeout(timeout);
-  }, []);
-
-  useEffect(() => {
-    const controller = new AbortController();
-    void fetch("/api/kronan/products/tags", { signal: controller.signal, cache: "no-store" })
-      .then(async (response) => {
-        if (!response.ok) return;
-        const tags = await response.json() as ProductTag[];
-        if (!controller.signal.aborted) setAvailableTags(tags);
-      })
-      .catch(() => undefined);
-    return () => controller.abort();
   }, []);
 
   useEffect(() => {
@@ -722,61 +700,6 @@ export default function ProductExplorer() {
         </div>
       )}
 
-      {availableTags.filter((tag) => tag.slug !== PRODUCT_TAGS.KEYHOLE && tag.slug !== PRODUCT_TAGS.LOW_PRICE && !QUICK_PRODUCT_TAG_SLUGS.has(tag.slug)).length > 0 && (
-        <div className="flex flex-wrap items-center gap-2" aria-label="Önnur vörumerki">
-          <span className="text-xs font-medium text-muted">Önnur merki:</span>
-          {availableTags.filter((tag) => tag.slug !== PRODUCT_TAGS.KEYHOLE && tag.slug !== PRODUCT_TAGS.LOW_PRICE && !QUICK_PRODUCT_TAG_SLUGS.has(tag.slug)).map((tag) => (
-            <button
-              key={tag.slug}
-              type="button"
-              aria-pressed={selectedTags.some((selectedTag) => selectedTag.slug === tag.slug)}
-              onClick={() => handleTagToggle(tag)}
-              className={`rounded-full border px-3 py-1.5 text-xs transition ${selectedTags.some((selectedTag) => selectedTag.slug === tag.slug) ? "border-accent-border bg-accent-surface text-accent-foreground" : "border-border bg-surface-muted text-secondary hover:border-accent-border hover:text-accent-foreground"}`}
-            >
-              {tag.name}
-            </button>
-          ))}
-        </div>
-      )}
-
-      <div className="rounded-xl border border-border-subtle bg-surface p-4">
-        <h3 className="text-sm font-semibold text-foreground">Verðbil</h3>
-        <div className="mt-3 grid gap-3 sm:grid-cols-2">
-          <label className="text-xs text-secondary">Lágmarksverð
-            <input type="number" min="0" value={minPrice} onChange={(event) => {
-              const value = event.target.value;
-              setMinPrice(value);
-              setPage(1);
-              updateFilterUrl(query, selectedTags, selectedCategorySlug, availableOnly, 1, { minPrice: value });
-            }} placeholder="0 kr." className="mt-1 w-full rounded-lg border border-border bg-surface-muted px-3 py-2 text-sm text-foreground outline-none placeholder:text-muted focus:border-accent" />
-          </label>
-          <label className="text-xs text-secondary">Hámarksverð
-            <input type="number" min="0" value={maxPrice} onChange={(event) => {
-              const value = event.target.value;
-              setMaxPrice(value);
-              setPage(1);
-              updateFilterUrl(query, selectedTags, selectedCategorySlug, availableOnly, 1, { maxPrice: value });
-            }} placeholder="Engin takmörk" className="mt-1 w-full rounded-lg border border-border bg-surface-muted px-3 py-2 text-sm text-foreground outline-none placeholder:text-muted focus:border-accent" />
-          </label>
-        </div>
-        <p className="mt-2 text-xs text-muted">Síar vörurnar sem birtast á þessari síðu.</p>
-      </div>
-
-      {Array.from(new Set(products.map((product) => product.brand).filter((brand): brand is string => Boolean(brand)))).length > 0 && (
-        <label className="flex max-w-md items-center gap-2 rounded-xl border border-border-subtle bg-surface p-4 text-sm text-secondary">
-          Vörumerki
-          <select value={selectedBrand} onChange={(event) => {
-            const value = event.target.value;
-            setSelectedBrand(value);
-            setPage(1);
-            updateFilterUrl(query, selectedTags, selectedCategorySlug, availableOnly, 1, { selectedBrand: value });
-          }} className="min-w-0 flex-1 rounded-lg border border-border bg-surface-muted px-3 py-2 text-foreground">
-            <option value="">Öll vörumerki</option>
-            {Array.from(new Set(products.map((product) => product.brand).filter((brand): brand is string => Boolean(brand)))).sort((a, b) => a.localeCompare(b, "is")).map((brand) => <option key={brand} value={brand}>{brand}</option>)}
-          </select>
-        </label>
-      )}
-
       <div className="rounded-xl border border-border-subtle bg-surface p-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
@@ -888,36 +811,6 @@ export default function ProductExplorer() {
         )}
       </div>
 
-      <label className="flex items-center gap-2 rounded-xl border border-border-subtle bg-surface p-4 text-sm text-secondary">
-        <input type="checkbox" checked={ingredientInfoOnly} onChange={(event) => {
-          const checked = event.target.checked;
-          setIngredientInfoOnly(checked);
-          setPage(1);
-          updateFilterUrl(query, selectedTags, selectedCategorySlug, availableOnly, 1, { ingredientInfoOnly: checked });
-        }} className="h-4 w-4 accent-emerald-500" />
-        Aðeins vörur með innihaldsupplýsingum
-      </label>
-
-      <label className="flex items-center gap-2 rounded-xl border border-border-subtle bg-surface p-4 text-sm text-secondary">
-        <input type="checkbox" checked={onSaleOnly} onChange={(event) => {
-          const checked = event.target.checked;
-          setOnSaleOnly(checked);
-          setPage(1);
-          updateFilterUrl(query, selectedTags, selectedCategorySlug, availableOnly, 1, { onSaleOnly: checked });
-        }} className="h-4 w-4 accent-emerald-500" />
-        Aðeins vörur á tilboði
-      </label>
-
-      <label className="flex items-center gap-2 rounded-xl border border-border-subtle bg-surface p-4 text-sm text-secondary">
-        <input type="checkbox" checked={nutritionInfoOnly} onChange={(event) => {
-          const checked = event.target.checked;
-          setNutritionInfoOnly(checked);
-          setPage(1);
-          updateFilterUrl(query, selectedTags, selectedCategorySlug, availableOnly, 1, { nutritionInfoOnly: checked });
-        }} className="h-4 w-4 accent-emerald-500" />
-        Aðeins vörur með næringarupplýsingum
-      </label>
-
       {isKeyhole && (
         <div className="rounded-xl border border-accent-border bg-accent-surface p-4">
           <p className="text-sm font-semibold text-accent-foreground">
@@ -1008,67 +901,6 @@ export default function ProductExplorer() {
               Sæki innihaldsupplýsingar...
             </p>
           )}
-        </div>
-      )}
-
-      {visibleProducts.length > 1 && (
-        <div className="flex justify-end">
-          <label className="flex items-center gap-2 text-sm text-secondary">
-            Raða eftir
-            <select
-              value={productSort}
-              onChange={(event) => {
-                const value = event.target.value as ProductSort;
-                setProductSort(value);
-                updateFilterUrl(query, selectedTags, selectedCategorySlug, availableOnly, page, { productSort: value });
-              }}
-              className="rounded-lg border border-border bg-surface px-3 py-2 text-sm text-foreground outline-none focus:border-accent"
-              aria-label="Raða vörum eftir"
-            >
-              <option value="relevance">Mestu samræmi</option>
-              <option value="name">Vöruheiti</option>
-              <option value="price-low">Lægsta verð</option>
-              <option value="price-high">Hæsta verð</option>
-              <option value="discount-high">Mest afsláttur</option>
-              <option value="unit-price-low">Lægsta samanburðarverð</option>
-              <option value="protein-high">Mest prótein</option>
-              <option value="fiber-high">Mest trefjar</option>
-              <option value="energy-low">Minnstar hitaeiningar</option>
-              <option value="sugar-low">Minnstur sykur</option>
-            </select>
-          </label>
-        </div>
-      )}
-
-      {!hasActiveSearch && (
-        <div className="rounded-2xl border border-dashed border-border bg-surface p-8 text-center">
-          <h3 className="font-semibold text-foreground">
-            Að hverju ertu að leita?
-          </h3>
-
-          <p className="mt-2 text-sm text-secondary">
-            Sláðu inn að minnsta kosti tvo stafi
-            eða veldu Skráargatið til að skoða vörur.
-          </p>
-
-          <p className="mt-6 text-xs font-medium uppercase tracking-wide text-muted">
-            Tillögur að leit
-          </p>
-
-          <div className="mt-3 flex flex-wrap justify-center gap-2">
-            {suggestedSearches.map((suggestion) => (
-              <button
-                key={suggestion}
-                type="button"
-                onClick={() =>
-                  handleSearch(suggestion)
-                }
-                className="rounded-full border border-border bg-surface-muted px-4 py-2 text-sm text-secondary transition hover:border-accent-border hover:bg-accent-surface hover:text-accent-foreground"
-              >
-                {suggestion}
-              </button>
-            ))}
-          </div>
         </div>
       )}
 

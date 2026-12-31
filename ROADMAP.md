@@ -2454,6 +2454,8 @@ without an explicit request.
 - Nutrition cache eviction now follows least-recently-used order.
 - Punctuation-only product searches now avoid unnecessary API requests.
 - Product detail requests now share concurrent SKU refreshes and use LRU eviction.
+- Simplified product discovery and weekly planning by removing secondary filters,
+  search suggestions, optional meal flags and the weekly nutrition summary from the main UI.
 
 ### Roadmap additions
 
