@@ -54,6 +54,13 @@ const PRODUCT_TAG_LABELS: Record<string, string> = {
   [PRODUCT_TAGS.NEW]: "Nýtt",
   [PRODUCT_TAGS.SEASONAL]: "Árstíðabundið",
 };
+const QUICK_PRODUCT_TAGS: ProductTag[] = [
+  { slug: PRODUCT_TAGS.ORGANIC, name: "Lífrænt" },
+  { slug: PRODUCT_TAGS.VEGAN, name: "Vegan" },
+  { slug: PRODUCT_TAGS.GLUTEN_FREE, name: "Glútenlaust" },
+  { slug: PRODUCT_TAGS.LACTOSE_FREE, name: "Laktósafrítt" },
+];
+const QUICK_PRODUCT_TAG_SLUGS = new Set(QUICK_PRODUCT_TAGS.map((tag) => tag.slug));
 
 const suggestedSearches = [
   "Kjúklingur",
@@ -596,6 +603,25 @@ export default function ProductExplorer() {
           >
             Ódýrt
           </button>
+
+          {QUICK_PRODUCT_TAGS.map((tag) => {
+            const selected = selectedTags.some((selectedTag) => selectedTag.slug === tag.slug);
+            return (
+              <button
+                key={tag.slug}
+                type="button"
+                aria-pressed={selected}
+                onClick={() => handleTagToggle(tag)}
+                className={`rounded-full border px-4 py-2 text-sm font-medium transition ${
+                  selected
+                    ? "border-accent-border bg-accent-surface text-accent-foreground"
+                    : "border-border bg-surface text-secondary hover:border-accent-border hover:bg-accent-surface"
+                }`}
+              >
+                {tag.name}
+              </button>
+            );
+          })}
         </div>
 
         <Toggle
@@ -694,10 +720,10 @@ export default function ProductExplorer() {
         </div>
       )}
 
-      {availableTags.filter((tag) => tag.slug !== PRODUCT_TAGS.KEYHOLE).length > 0 && (
+      {availableTags.filter((tag) => tag.slug !== PRODUCT_TAGS.KEYHOLE && tag.slug !== PRODUCT_TAGS.LOW_PRICE && !QUICK_PRODUCT_TAG_SLUGS.has(tag.slug)).length > 0 && (
         <div className="flex flex-wrap items-center gap-2" aria-label="Önnur vörumerki">
           <span className="text-xs font-medium text-muted">Önnur merki:</span>
-          {availableTags.filter((tag) => tag.slug !== PRODUCT_TAGS.KEYHOLE).map((tag) => (
+          {availableTags.filter((tag) => tag.slug !== PRODUCT_TAGS.KEYHOLE && tag.slug !== PRODUCT_TAGS.LOW_PRICE && !QUICK_PRODUCT_TAG_SLUGS.has(tag.slug)).map((tag) => (
             <button
               key={tag.slug}
               type="button"

@@ -494,10 +494,10 @@ and nutritional information.
 - [x] Price range.
 - [x] Brand.
 - [ ] Icelandic products.
-- [ ] Organic products.
-- [ ] Vegan products.
-- [ ] Gluten-free products.
-- [ ] Lactose-free products.
+- [x] Organic products.
+- [x] Vegan products.
+- [x] Gluten-free products.
+- [x] Lactose-free products.
 - [x] Products on sale.
 - [x] Low-price products.
 - [ ] Protein content.
