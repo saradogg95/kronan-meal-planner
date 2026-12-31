@@ -51,6 +51,7 @@ export default function RecipeExplorer() {
   const [favoritesLoaded, setFavoritesLoaded] = useState(false);
   const [showFavorites, setShowFavorites] = useState(false);
   const [maxRecipeMinutes, setMaxRecipeMinutes] = useState("");
+  const [hideExcludedRecipes, setHideExcludedRecipes] = useState(false);
   const openedRecipeSlug = useRef<string | null>(null);
 
   useEffect(() => {
@@ -123,6 +124,7 @@ export default function RecipeExplorer() {
 
   const normalizedRecipeQuery = query.trim().toLocaleLowerCase("is-IS");
   const visibleRecipes = (showFavorites ? favoriteRecipes : recipes)
+    .filter((recipe) => !hideExcludedRecipes || !getRecipeIngredientWarning(recipe))
     .filter((recipe) => !showFavorites
       || !normalizedRecipeQuery
       || recipe.name.toLocaleLowerCase("is-IS").includes(normalizedRecipeQuery)
@@ -241,6 +243,10 @@ export default function RecipeExplorer() {
           <option value="60">60 mínútur</option>
           <option value="90">90 mínútur</option>
         </select>
+      </label>
+      <label className="flex items-center gap-2 text-sm text-secondary">
+        <input type="checkbox" checked={hideExcludedRecipes} onChange={(event) => setHideExcludedRecipes(event.target.checked)} className="h-4 w-4 accent-emerald-500" />
+        Fela uppskriftir með útilokuðu hráefni
       </label>
       {loading && <p className="text-sm text-secondary">Sæki uppskriftir...</p>}
       {error && <p className="rounded-xl border border-danger-border bg-danger-surface p-4 text-sm text-danger">{error}</p>}

@@ -1122,7 +1122,7 @@ Explain the conflict and allow the user to review it.
 - [ ] Filter recipes by nutritional content.
 - [ ] Filter recipes by estimated cost.
 - [ ] Filter recipes by dietary preferences.
-- [ ] Filter recipes by ingredient exclusions.
+- [x] Filter recipes by ingredient exclusions.
 - [ ] Filter recipes by available ingredients.
 - [ ] Filter recipes by ingredient information
       completeness.
