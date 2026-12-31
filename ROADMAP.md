@@ -509,7 +509,7 @@ and nutritional information.
 - [ ] Salt content.
 - [ ] Ingredient exclusions.
 - [x] Ingredient information availability.
-- [ ] Nutrition information availability.
+- [x] Nutrition information availability.
 
 ### Ingredient exclusion filters
 
@@ -2449,6 +2449,8 @@ without an explicit request.
 - Promoted basic ingredient exclusions to MVP scope.
 - Promoted basic meal preparation and ingredient
   reuse to MVP scope.
+- Added a product filter for products with usable
+  nutritional information.
 
 These roadmap additions describe planned features,
 not completed implementations.

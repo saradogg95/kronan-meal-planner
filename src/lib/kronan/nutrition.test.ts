@@ -1,6 +1,6 @@
 
 import { describe, expect, it } from "vitest";
-import { normalizeNutrition } from "./nutrition";
+import { hasNutritionInformation, normalizeNutrition } from "./nutrition";
 
 describe("normalizeNutrition", () => {
   it("parses the Krónan oats response", () => {
@@ -80,5 +80,11 @@ describe("normalizeNutrition", () => {
 
     expect(result?.energyKcal).toBe(93);
     expect(result?.energyKj).toBeNull();
+  });
+
+  it("identifies products with usable nutrition information", () => {
+    expect(hasNutritionInformation({ protein: "12 g" })).toBe(true);
+    expect(hasNutritionInformation({ protein: "Unknown" })).toBe(false);
+    expect(hasNutritionInformation(null)).toBe(false);
   });
 });

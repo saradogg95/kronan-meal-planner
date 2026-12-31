@@ -30,7 +30,7 @@ import {
   findExcludedIngredient,
   filterProductsByIngredients,
 } from "@/lib/kronan/ingredient-filter";
-import { normalizeNutrition } from "@/lib/kronan/nutrition";
+import { hasNutritionInformation, normalizeNutrition } from "@/lib/kronan/nutrition";
 
 const KEYHOLE_TAG: ProductTag = {
   slug: PRODUCT_TAGS.KEYHOLE,
@@ -126,6 +126,7 @@ export default function ProductExplorer() {
     useState<string[]>([]);
   const [ingredientInput, setIngredientInput] = useState("");
   const [ingredientInfoOnly, setIngredientInfoOnly] = useState(false);
+  const [nutritionInfoOnly, setNutritionInfoOnly] = useState(false);
   const [minPrice, setMinPrice] = useState("");
   const [maxPrice, setMaxPrice] = useState("");
   const [selectedBrand, setSelectedBrand] = useState("");
@@ -226,7 +227,7 @@ export default function ProductExplorer() {
     availableProducts.length - products.length;
   const ingredientInfoMissingCount = products.filter((product) => !details[product.sku]?.description?.trim()).length;
 
-  const filteredProducts = products.filter((product) => {
+  const priceAndBrandFilteredProducts = products.filter((product) => {
     const price = product.onSale ? product.discountedPrice : product.price;
     const min = minPrice ? Number(minPrice) : null;
     const max = maxPrice ? Number(maxPrice) : null;
@@ -235,7 +236,23 @@ export default function ProductExplorer() {
       && (!selectedBrand || product.brand === selectedBrand)
       && (!ingredientInfoOnly || Boolean(details[product.sku]?.description?.trim()));
   });
-  const priceHiddenCount = products.length - filteredProducts.length;
+
+  const {
+    nutrition,
+    loading: nutritionLoading,
+    error: nutritionError,
+  } = useProductNutrition(
+    Array.from(new Set([
+      ...priceAndBrandFilteredProducts.map((product) => product.sku),
+      ...comparisonProducts.map((product) => product.sku),
+    ]))
+  );
+
+  const filteredProducts = priceAndBrandFilteredProducts.filter((product) =>
+    !nutritionInfoOnly || hasNutritionInformation(nutrition[product.sku])
+  );
+  const priceHiddenCount = products.length - priceAndBrandFilteredProducts.length;
+  const nutritionInfoMissingCount = priceAndBrandFilteredProducts.length - filteredProducts.length;
 
   const visibleProducts = useMemo(() => {
     if (productSort === "relevance") return filteredProducts;
@@ -258,17 +275,6 @@ export default function ProductExplorer() {
       return aUnitPrice - bUnitPrice;
     });
   }, [filteredProducts, productSort]);
-
-  const {
-    nutrition,
-    loading: nutritionLoading,
-    error: nutritionError,
-  } = useProductNutrition(
-    Array.from(new Set([
-      ...visibleProducts.map((product) => product.sku),
-      ...comparisonProducts.map((product) => product.sku),
-    ]))
-  );
 
   function toggleComparison(product: import("@/lib/kronan/models").ExplorerProduct) {
     setComparisonProducts((current) => {
@@ -380,6 +386,7 @@ export default function ProductExplorer() {
     setMaxPrice("");
     setSelectedBrand("");
     setIngredientInfoOnly(false);
+    setNutritionInfoOnly(false);
     setPage(1);
     updateFilterUrl("", [], null, true);
   }
@@ -498,7 +505,7 @@ export default function ProductExplorer() {
           checked={availableOnly}
           onChange={handleAvailabilityChange}
         />
-        {(query || selectedTags.length > 0 || selectedCategorySlug || !availableOnly || ingredientInfoOnly) && (
+        {(query || selectedTags.length > 0 || selectedCategorySlug || !availableOnly || ingredientInfoOnly || nutritionInfoOnly) && (
           <button
             type="button"
             onClick={clearProductFilters}
@@ -509,7 +516,7 @@ export default function ProductExplorer() {
         )}
       </div>
 
-      {(query.trim() || selectedTags.length > 0 || selectedCategorySlug || !availableOnly || minPrice || maxPrice || selectedBrand || ingredientInfoOnly) && (
+      {(query.trim() || selectedTags.length > 0 || selectedCategorySlug || !availableOnly || minPrice || maxPrice || selectedBrand || ingredientInfoOnly || nutritionInfoOnly) && (
         <div className="flex flex-wrap items-center gap-2" aria-label="Virkar síur">
           <span className="text-xs font-medium text-muted">Virkar síur:</span>
           {query.trim() && (
@@ -540,6 +547,11 @@ export default function ProductExplorer() {
           {ingredientInfoOnly && (
             <button type="button" onClick={() => setIngredientInfoOnly(false)} className="rounded-full border border-border bg-surface-muted px-3 py-1.5 text-xs text-secondary hover:text-foreground">
               Innihaldsupplýsingar tiltækar ×
+            </button>
+          )}
+          {nutritionInfoOnly && (
+            <button type="button" onClick={() => setNutritionInfoOnly(false)} className="rounded-full border border-border bg-surface-muted px-3 py-1.5 text-xs text-secondary hover:text-foreground">
+              Næringarupplýsingar tiltækar ×
             </button>
           )}
         </div>
@@ -701,6 +713,11 @@ export default function ProductExplorer() {
         Aðeins vörur með innihaldsupplýsingum
       </label>
 
+      <label className="flex items-center gap-2 rounded-xl border border-border-subtle bg-surface p-4 text-sm text-secondary">
+        <input type="checkbox" checked={nutritionInfoOnly} onChange={(event) => setNutritionInfoOnly(event.target.checked)} className="h-4 w-4 accent-emerald-500" />
+        Aðeins vörur með næringarupplýsingum
+      </label>
+
       {isKeyhole && (
         <div className="rounded-xl border border-accent-border bg-accent-surface p-4">
           <p className="text-sm font-semibold text-accent-foreground">
@@ -772,6 +789,14 @@ export default function ProductExplorer() {
 
           {ingredientInfoOnly && ingredientInfoMissingCount > 0 && (
             <p className="text-xs text-muted">{ingredientInfoMissingCount} vara falin vegna skorts á innihaldsupplýsingum</p>
+          )}
+
+          {nutritionInfoOnly && nutritionInfoMissingCount > 0 && (
+            <p className="text-xs text-muted">{nutritionInfoMissingCount} vara falin vegna skorts á næringarupplýsingum</p>
+          )}
+
+          {nutritionInfoOnly && nutritionError && (
+            <p className="text-xs text-warning">Ekki tókst að sækja næringarupplýsingar fyrir allar vörur.</p>
           )}
 
           {detailsLoading && excludedIngredients.length > 0 && (

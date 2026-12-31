@@ -98,3 +98,10 @@ export function normalizeNutrition(
     salt: parseGrams(nutrition.salt),
   };
 }
+
+export function hasNutritionInformation(
+  nutrition: ProductNutrition | null | undefined
+): boolean {
+  const normalized = normalizeNutrition(nutrition);
+  return normalized !== null && Object.values(normalized).some((value) => value !== null);
+}
