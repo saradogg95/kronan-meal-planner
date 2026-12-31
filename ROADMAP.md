@@ -2185,7 +2185,7 @@ or real credentials.
 - [x] Review upstream HTTP 429 propagation.
 - [ ] Review concurrent nutrition request deduplication.
 - [x] Review nutrition cache eviction strategy.
-- [ ] Evaluate shared product details cache.
+- [x] Evaluate shared product details cache.
 - [ ] Review unsupported nutrition value formats.
 - [ ] Review nutrition energy parsing edge cases.
 - [ ] Review unknown product availability handling.
@@ -2453,6 +2453,7 @@ without an explicit request.
 - Product batch/cache routes now preserve upstream HTTP 429 responses.
 - Nutrition cache eviction now follows least-recently-used order.
 - Punctuation-only product searches now avoid unnecessary API requests.
+- Product detail requests now share concurrent SKU refreshes and use LRU eviction.
 
 ### Roadmap additions
 
