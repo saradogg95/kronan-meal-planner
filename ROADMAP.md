@@ -2440,6 +2440,7 @@ without an explicit request.
 - Added a single action to clear all active recipe filters.
 - Added removable active-filter chips to the recipe explorer.
 - Saved shopping lists now preserve purchased-item progress when reopened.
+- Added a responsive, keyboard-accessible mobile navigation menu.
 
 ### Roadmap additions
 
