@@ -98,6 +98,7 @@ export default function ShoppingList() {
   const [ingredientWarnings, setIngredientWarnings] = useState<Record<string, string>>({});
   const [fromDate, setFromDate] = useState("");
   const [toDate, setToDate] = useState("");
+  const [shoppingSearch, setShoppingSearch] = useState("");
 
   useEffect(() => {
     const timeout = window.setTimeout(() => {
@@ -219,14 +220,18 @@ export default function ShoppingList() {
   );
 
   const itemGroups = useMemo(() => {
+    const normalizedSearch = shoppingSearch.trim().toLocaleLowerCase("is-IS");
     const groups = new Map<string, ShoppingItem[]>();
     for (const item of items) {
       const rawCategory = item.product.categoryPath?.trim();
       const category = rawCategory?.split(/[>/|]/).map((part) => part.trim()).filter(Boolean).pop() ?? "Annað";
+      if (normalizedSearch && ![item.product.name, item.product.brand ?? "", category].some((value) => value.toLocaleLowerCase("is-IS").includes(normalizedSearch))) continue;
       groups.set(category, [...(groups.get(category) ?? []), item]);
     }
     return Array.from(groups.entries());
-  }, [items]);
+  }, [items, shoppingSearch]);
+  const normalizedShoppingSearch = shoppingSearch.trim().toLocaleLowerCase("is-IS");
+  const visibleManualItems = manualItems.filter((item) => !normalizedShoppingSearch || [item.name, item.note].some((value) => value.toLocaleLowerCase("is-IS").includes(normalizedShoppingSearch)));
   const totalItemCount = items.length + manualItems.length;
   const completedItemCount = items.filter((item) => checked.has(item.product.sku)).length
     + manualItems.filter((item) => checked.has(`manual:${item.id}`)).length;
@@ -532,6 +537,10 @@ export default function ShoppingList() {
                 {completedItemCount > 0 && <button type="button" onClick={clearCompleted} className="rounded-lg border border-danger-border px-3 py-2 text-xs text-danger hover:bg-danger-surface">Hreinsa keypt</button>}
               </div>
             </div>
+            <label className="mt-4 block max-w-xl text-sm text-secondary">
+              Leita í innkaupalista
+              <input type="search" value={shoppingSearch} onChange={(event) => setShoppingSearch(event.target.value)} placeholder="Til dæmis: mjólk eða grænmeti" className="mt-1 w-full rounded-lg border border-border bg-surface-muted px-3 py-2 text-foreground outline-none placeholder:text-muted focus:border-accent" />
+            </label>
           </div>
           <div className="space-y-6">
             {itemGroups.map(([category, categoryItems]) => (
@@ -647,7 +656,7 @@ export default function ShoppingList() {
         </form>
         {manualItems.length > 0 && (
           <div className="mt-4 space-y-2 border-t border-border-subtle pt-4">
-            {manualItems.filter((item) => !hideCompleted || !checked.has(`manual:${item.id}`)).map((item) => {
+            {visibleManualItems.filter((item) => !hideCompleted || !checked.has(`manual:${item.id}`)).map((item) => {
               const key = `manual:${item.id}`;
               const isChecked = checked.has(key);
               return (
