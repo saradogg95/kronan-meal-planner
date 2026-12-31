@@ -2084,7 +2084,7 @@ These requirements apply throughout development.
 - [ ] Sufficient text contrast.
 - [ ] Responsive layouts.
 - [ ] Reduced-motion considerations.
-- [ ] Accessible dialogs.
+- [x] Accessible dialogs.
 - [ ] Accessible validation messages.
 
 Do not communicate ingredient warnings or

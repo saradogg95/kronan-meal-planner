@@ -191,6 +191,15 @@ export default function RecipeExplorer() {
       .catch(() => setError("Ekki tókst að sækja uppskriftina."));
   }, []);
 
+  useEffect(() => {
+    if (!selectedRecipe) return;
+    function handleEscape(event: KeyboardEvent) {
+      if (event.key === "Escape") setSelectedRecipe(null);
+    }
+    window.addEventListener("keydown", handleEscape);
+    return () => window.removeEventListener("keydown", handleEscape);
+  }, [selectedRecipe]);
+
   function addRecipeToMealPlan(recipe: RecipeDetail) {
     const baseServings = recipe.servings && recipe.servings > 0 ? recipe.servings : 1;
     const scale = selectedServings / baseServings;
